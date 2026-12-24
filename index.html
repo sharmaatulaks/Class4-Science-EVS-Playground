@@ -346,14 +346,100 @@
               <div id="bowCap" class="mini-cap">Drag the slider to bend the bowstring! 1–4 = falls short, 5–7 = <strong>BULLSEYE!</strong>, 8–10 = flies over!</div>
             </div>
 
-            <!-- Funny Balloon Snap -->
+            <!-- Funny Balloon Snap (Real standing cartoon man with connected arms!) -->
             <div id="elasticBalloonWrap" class="hidden">
-              <div class="scene-box balloon-scene" id="balloonScene">
-                <div class="bal-face" id="balFace">😄</div>
-                <div class="bal-hand bal-left">🤚</div>
-                <div class="bal-body" id="balBody">🎈</div>
-                <div class="bal-hand bal-right" id="balRightHand">🤚</div>
-                <div class="bal-bubble hidden" id="balBubble">OH NO!! OUCH! 😵</div>
+              <div class="scene-box svg-scene balloon-scene" id="balloonScene">
+                <svg id="balloonSvg" viewBox="0 0 640 165" class="scene-svg" aria-label="Man stretching a balloon with both hands">
+                  <!-- Floor -->
+                  <rect x="0" y="138" width="640" height="27" fill="#fde68a"/>
+                  <line x1="0" y1="138" x2="640" y2="138" stroke="#f59e0b" stroke-width="3"/>
+                  <!-- Soft floor shadow under man -->
+                  <ellipse cx="320" cy="142" rx="44" ry="6" fill="rgba(0,0,0,0.12)"/>
+
+                  <!-- Standing Cartoon Man -->
+                  <g id="balMan">
+                    <!-- Legs -->
+                    <line x1="307" y1="112" x2="298" y2="138" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
+                    <line x1="333" y1="112" x2="342" y2="138" stroke="#1e293b" stroke-width="9" stroke-linecap="round"/>
+                    <!-- Shoes -->
+                    <ellipse cx="294" cy="140" rx="10" ry="5" fill="#7c2d12"/>
+                    <ellipse cx="346" cy="140" rx="10" ry="5" fill="#7c2d12"/>
+                    <!-- Torso (T-shirt) -->
+                    <rect x="295" y="70" width="50" height="46" rx="14" fill="#0284c7" stroke="#0c4a6e" stroke-width="2"/>
+                    <path d="M308 70 Q320 79 332 70" fill="none" stroke="#bae6fd" stroke-width="3"/>
+                    <!-- Neck -->
+                    <rect x="313" y="61" width="14" height="12" rx="4" fill="#fdba74"/>
+
+                    <!-- Head Group (shakes on snap!) -->
+                    <g id="balHeadWrap">
+                      <!-- Ears -->
+                      <circle cx="297" cy="46" r="5.5" fill="#fdba74" stroke="#b45309" stroke-width="1.2"/>
+                      <circle cx="343" cy="46" r="5.5" fill="#fdba74" stroke="#b45309" stroke-width="1.2"/>
+                      <!-- Face -->
+                      <circle cx="320" cy="46" r="23" fill="#fdba74" stroke="#b45309" stroke-width="1.8"/>
+                      <!-- Hair -->
+                      <path d="M297 42 Q299 20 320 20 Q341 20 343 42 Q335 30 320 32 Q305 30 297 42 Z" fill="#1e293b"/>
+
+                      <!-- Normal / Nervous Face -->
+                      <g id="balFaceNormal">
+                        <circle cx="312" cy="44" r="3" fill="#1e293b"/>
+                        <circle cx="328" cy="44" r="3" fill="#1e293b"/>
+                        <path id="balMouth" d="M312 55 Q320 62 328 55" fill="none" stroke="#7c2d12" stroke-width="2.5" stroke-linecap="round"/>
+                        <text id="balSweat" x="344" y="34" font-size="14" opacity="0">💦</text>
+                      </g>
+
+                      <!-- Dizzy Hit Face (shown when balloon snaps onto face!) -->
+                      <g id="balFaceHit" opacity="0">
+                        <!-- Red slap/splat mark on cheek -->
+                        <circle cx="325" cy="52" r="9" fill="#ef4444" opacity="0.45"/>
+                        <!-- X X dizzy eyes -->
+                        <g stroke="#1e293b" stroke-width="2.4" stroke-linecap="round">
+                          <line x1="308" y1="40" x2="315" y2="47"/><line x1="315" y1="40" x2="308" y2="47"/>
+                          <line x1="325" y1="40" x2="332" y2="47"/><line x1="332" y1="40" x2="325" y2="47"/>
+                        </g>
+                        <!-- Shocked O mouth -->
+                        <ellipse cx="320" cy="57" rx="5.5" ry="6.5" fill="#7c2d12"/>
+                        <!-- Cartoon dizzy stars -->
+                        <text x="290" y="20" font-size="14">⭐</text>
+                        <text x="339" y="18" font-size="13">💫</text>
+                      </g>
+                    </g>
+
+                    <!-- Elastic tension lines (visible when stretched tight!) -->
+                    <g id="balTensionLines" opacity="0" stroke="#ef4444" stroke-width="2" stroke-linecap="round">
+                      <line x1="300" y1="73" x2="306" y2="68"/><line x1="340" y1="73" x2="334" y2="68"/>
+                      <line x1="300" y1="112" x2="306" y2="117"/><line x1="340" y1="112" x2="334" y2="117"/>
+                    </g>
+
+                    <!-- Real Glossy Stretched Balloon held right in front of his chest -->
+                    <g id="balShapeWrap" transform="translate(320, 92)">
+                      <!-- Tie knot on left edge -->
+                      <polygon id="balKnot" points="-26,0 -33,-5 -33,5" fill="#dc2626"/>
+                      <!-- Main elastic balloon body -->
+                      <ellipse id="balEllipse" cx="0" cy="0" rx="26" ry="16" fill="#ef4444" stroke="#b91c1c" stroke-width="2.2"/>
+                      <!-- Glossy shine highlight -->
+                      <ellipse id="balShine" cx="-8" cy="-5" rx="9" ry="3.5" fill="rgba(255,255,255,0.5)"/>
+                    </g>
+
+                    <!-- Left Arm & Hand (shoulder -> elbow -> left grip on balloon!) -->
+                    <path id="balArmL" d="M298 81 Q282 94 294 92" fill="none" stroke="#fdba74" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path id="balSleeveL" d="M298 81 L287 86" fill="none" stroke="#0284c7" stroke-width="11" stroke-linecap="round"/>
+                    <circle id="balHandL" cx="294" cy="92" r="6.5" fill="#fdba74" stroke="#b45309" stroke-width="1.5"/>
+
+                    <!-- Right Arm & Hand (shoulder -> elbow -> right grip on balloon!) -->
+                    <path id="balArmR" d="M342 81 Q358 94 346 92" fill="none" stroke="#fdba74" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path id="balSleeveR" d="M342 81 L353 86" fill="none" stroke="#0284c7" stroke-width="11" stroke-linecap="round"/>
+                    <circle id="balHandR" cx="346" cy="92" r="6.5" fill="#fdba74" stroke="#b45309" stroke-width="1.5"/>
+
+                    <!-- Comic Speech Bubble (shown on snap!) -->
+                    <g id="balBubbleSvg" opacity="0">
+                      <rect x="372" y="14" width="176" height="36" rx="14" fill="#fee2e2" stroke="#ef4444" stroke-width="2.8"/>
+                      <polygon points="374,36 355,44 378,44" fill="#fee2e2" stroke="#ef4444" stroke-width="2.5" stroke-linejoin="round"/>
+                      <line x1="374" y1="36" x2="378" y2="43" stroke="#fee2e2" stroke-width="4"/>
+                      <text x="460" y="38" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="16" font-weight="700" fill="#991b1b">OH NO!! OUCH! 😵</text>
+                    </g>
+                  </g>
+                </svg>
               </div>
               <div class="row-center" style="margin-top:10px; gap:10px;">
                 <button type="button" class="btn btn-force btn-sm" onclick="stretchBalloon()">↔️ Stretch Balloon (<span id="balStretchCnt">0</span>/3)</button>

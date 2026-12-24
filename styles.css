@@ -301,23 +301,20 @@ h1, h2, h3, h4, .brand-title, .btn, .nav-tab, .lab-tab { font-family: 'Fredoka',
 .bow-scene { background: linear-gradient(180deg, #e0f2fe 0 77%, #86efac 77% 100%); }
 
 /* Funny Balloon Snap */
-.balloon-scene { background: linear-gradient(180deg, #fffbeb 0 75%, #fde68a 75% 100%); }
-.bal-face { position: absolute; left: 50%; transform: translateX(-50%); top: 18px; font-size: 52px; transition: transform 0.15s ease; }
-.bal-face.shake { animation: faceShake 0.45s ease; }
+.balloon-scene { background: linear-gradient(180deg, #fffbeb 0 84%, #fde68a 84% 100%); }
+#balHeadWrap { transform-box: fill-box; transform-origin: center bottom; }
+#balHeadWrap.shake-head { animation: svgHeadShake 0.48s ease; }
+@keyframes svgHeadShake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(-10deg) translateX(-4px); }
+  45% { transform: rotate(10deg) translateX(4px); }
+  70% { transform: rotate(-6deg) translateX(-2px); }
+}
 @keyframes faceShake {
   0%, 100% { transform: translateX(-50%) rotate(0deg); }
   25% { transform: translateX(-58%) rotate(-12deg); }
   50% { transform: translateX(-42%) rotate(12deg); }
   75% { transform: translateX(-55%) rotate(-8deg); }
-}
-.bal-body { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%) scaleX(1); font-size: 44px; transition: transform 0.25s ease, bottom 0.12s ease; }
-.bal-hand { position: absolute; bottom: 26px; font-size: 32px; transition: left 0.25s ease, right 0.25s ease; }
-.bal-left { left: 36%; }
-.bal-right { right: 36%; }
-.bal-bubble {
-  position: absolute; top: 12px; right: 16px; background: #fee2e2; border: 2.5px solid #ef4444;
-  color: #991b1b; font-family: 'Fredoka', sans-serif; font-size: 16px; font-weight: 700;
-  padding: 6px 12px; border-radius: 14px; animation: popIn 0.22s ease;
 }
 
 /* Gravity & Pulley extras */

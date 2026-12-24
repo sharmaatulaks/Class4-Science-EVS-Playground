@@ -807,6 +807,7 @@ function setElasticMode(mode) {
   document.getElementById('elasticBowWrap').classList.toggle('hidden', mode !== 'bow');
   document.getElementById('elasticBalloonWrap').classList.toggle('hidden', mode !== 'balloon');
   if (mode === 'bow') updateBowPreview();
+  if (mode === 'balloon') renderBalloonPose(balStretch);
 }
 
 function updateBowPreview() {
@@ -900,39 +901,127 @@ function shootArrow() {
 }
 
 let balStretch = 0;
+let balResetTimer = null;
+
+function renderBalloonPose(level) {
+  // Real anatomy coordinates: shoulders (298,81) & (342,81), hands grip balloon ends!
+  const rx = 26 + level * 22;           // 26, 48, 70, 92
+  const ry = 16 - level * 2.5;          // 16, 13.5, 11, 8.5 (thins as it stretches!)
+  const hxL = 320 - rx;
+  const hxR = 320 + rx;
+  const hy = 92;
+
+  const shape = document.getElementById('balShapeWrap');
+  const ell = document.getElementById('balEllipse');
+  const knot = document.getElementById('balKnot');
+  const shine = document.getElementById('balShine');
+  const armL = document.getElementById('balArmL');
+  const armR = document.getElementById('balArmR');
+  const slvL = document.getElementById('balSleeveL');
+  const slvR = document.getElementById('balSleeveR');
+  const handL = document.getElementById('balHandL');
+  const handR = document.getElementById('balHandR');
+  if (!ell || !armL || !armR) return;
+
+  shape.setAttribute('transform', `translate(320, ${hy})`);
+  ell.setAttribute('rx', rx.toFixed(1));
+  ell.setAttribute('ry', ry.toFixed(1));
+  knot.setAttribute('points', `${(-rx).toFixed(1)},0 ${(-rx - 7).toFixed(1)},-5 ${(-rx - 7).toFixed(1)},5`);
+  shine.setAttribute('cx', (-rx * 0.32).toFixed(1));
+  shine.setAttribute('rx', (rx * 0.34).toFixed(1));
+  shine.setAttribute('ry', (ry * 0.24).toFixed(1));
+
+  // Connected arms: shoulder -> elbow bend -> exact hand grip!
+  const elX_L = Math.min(286, (298 + hxL) / 2 - (level === 0 ? 14 : 6));
+  const elX_R = Math.max(354, (342 + hxR) / 2 + (level === 0 ? 14 : 6));
+  const elY = 92 + (level === 0 ? 6 : 2);
+  armL.setAttribute('d', `M298 81 Q${elX_L.toFixed(1)} ${elY} ${hxL.toFixed(1)} ${hy}`);
+  armR.setAttribute('d', `M342 81 Q${elX_R.toFixed(1)} ${elY} ${hxR.toFixed(1)} ${hy}`);
+  slvL.setAttribute('d', `M298 81 L${(298 + (hxL - 298) * 0.28).toFixed(1)} ${(81 + (hy - 81) * 0.35 + 3).toFixed(1)}`);
+  slvR.setAttribute('d', `M342 81 L${(342 + (hxR - 342) * 0.28).toFixed(1)} ${(81 + (hy - 81) * 0.35 + 3).toFixed(1)}`);
+  handL.setAttribute('cx', hxL.toFixed(1));
+  handL.setAttribute('cy', hy);
+  handR.setAttribute('cx', hxR.toFixed(1));
+  handR.setAttribute('cy', hy);
+
+  // Facial tension & sweat
+  const mouth = document.getElementById('balMouth');
+  const sweat = document.getElementById('balSweat');
+  const tension = document.getElementById('balTensionLines');
+  document.getElementById('balFaceNormal').setAttribute('opacity', '1');
+  document.getElementById('balFaceHit').setAttribute('opacity', '0');
+  document.getElementById('balBubbleSvg').setAttribute('opacity', '0');
+  if (mouth) {
+    mouth.setAttribute('d', level >= 2 ? 'M312 57 Q320 53 328 57' : 'M312 55 Q320 62 328 55');
+  }
+  if (sweat) sweat.setAttribute('opacity', level >= 2 ? '1' : '0');
+  if (tension) tension.setAttribute('opacity', level >= 2 ? '0.9' : '0');
+}
+
 function stretchBalloon() {
+  if (balResetTimer) { clearTimeout(balResetTimer); balResetTimer = null; }
   balStretch = Math.min(3, balStretch + 1);
   document.getElementById('balStretchCnt').textContent = balStretch;
-  document.getElementById('balBubble').classList.add('hidden');
-  document.getElementById('balFace').textContent = balStretch >= 2 ? '😬' : '😄';
-  document.getElementById('balFace').classList.remove('shake');
-  const scale = 1 + balStretch * 0.45;
-  document.getElementById('balBody').style.bottom = '24px';
-  document.getElementById('balBody').style.transform = `translateX(-50%) scaleX(${scale})`;
-  document.getElementById('balRightHand').style.right = `${36 - balStretch * 7}%`;
-  document.querySelector('.bal-left').style.left = `${36 - balStretch * 7}%`;
+  document.getElementById('balHeadWrap').classList.remove('shake-head');
+  renderBalloonPose(balStretch);
   document.getElementById('balCap').innerHTML = balStretch === 3
     ? '⚠️ Stretched SUPER TIGHT with Elastic Force! Press <strong>Let Go!</strong> 😂'
-    : `Stretched ${balStretch}/3! Stretch more or press <strong>Let Go!</strong>`;
+    : `Stretched ${balStretch}/3! Both arms pull the balloon wider — stretch more or press <strong>Let Go!</strong>`;
   playTone('ok');
 }
 
 function releaseBalloon() {
-  const face = document.getElementById('balFace');
-  const bal = document.getElementById('balBody');
-  const bub = document.getElementById('balBubble');
-  bal.style.transform = 'translateX(-50%) scaleX(0.9) scaleY(1.2)';
-  bal.style.bottom = '82px';
-  document.getElementById('balRightHand').style.right = '36%';
-  document.querySelector('.bal-left').style.left = '36%';
-  face.textContent = '😵';
-  face.classList.remove('shake'); void face.offsetWidth; face.classList.add('shake');
-  bub.classList.remove('hidden');
+  if (balResetTimer) { clearTimeout(balResetTimer); balResetTimer = null; }
+  const head = document.getElementById('balHeadWrap');
+  const shape = document.getElementById('balShapeWrap');
+  const ell = document.getElementById('balEllipse');
+  const knot = document.getElementById('balKnot');
+  const shine = document.getElementById('balShine');
+  const armR = document.getElementById('balArmR');
+  const slvR = document.getElementById('balSleeveR');
+  const handR = document.getElementById('balHandR');
+  const armL = document.getElementById('balArmL');
+  const slvL = document.getElementById('balSleeveL');
+  const handL = document.getElementById('balHandL');
+
+  // Right hand slips open — elastic balloon SNAPS UP right onto his face!
+  armR.setAttribute('d', 'M342 81 Q395 76 428 66');
+  slvR.setAttribute('d', 'M342 81 L362 78');
+  handR.setAttribute('cx', '428');
+  handR.setAttribute('cy', '66');
+
+  // Left hand jerks up slightly from recoil holding the knotted tail end
+  armL.setAttribute('d', 'M298 81 Q272 74 293 64');
+  slvL.setAttribute('d', 'M298 81 L285 77');
+  handL.setAttribute('cx', '293');
+  handL.setAttribute('cy', '64');
+
+  // Balloon whips right onto his cheek/chin (keeps dizzy X-X eyes clearly visible!)
+  shape.setAttribute('transform', 'translate(320, 61) rotate(-10)');
+  ell.setAttribute('rx', '21');
+  ell.setAttribute('ry', '13');
+  knot.setAttribute('points', '-21,0 -28,-4 -28,4');
+  shine.setAttribute('cx', '-6');
+  shine.setAttribute('rx', '7');
+  shine.setAttribute('ry', '3');
+
+  // Dizzy face + shake + comic bubble + funny boing sound!
+  document.getElementById('balTensionLines').setAttribute('opacity', '0');
+  document.getElementById('balFaceNormal').setAttribute('opacity', '0');
+  document.getElementById('balFaceHit').setAttribute('opacity', '1');
+  document.getElementById('balBubbleSvg').setAttribute('opacity', '1');
+  head.classList.remove('shake-head'); void head.offsetWidth; head.classList.add('shake-head');
   playFunnySound('boing');
-  document.getElementById('balCap').innerHTML = '😂 <strong>SNAP!!</strong> Elastic force snapped the stretched balloon right onto the face — <em>"OUCH! OH NO!"</em>';
+  document.getElementById('balCap').innerHTML = '😂 <strong>SNAP!!</strong> Right hand let go — elastic force whipped the balloon right onto his face!';
+
   balStretch = 0;
   document.getElementById('balStretchCnt').textContent = '0';
-  setTimeout(() => { bal.style.bottom = '24px'; bal.style.transform = 'translateX(-50%) scaleX(1)'; }, 900);
+
+  // Relax calmly back to holding pose after kids see the funny snap
+  balResetTimer = setTimeout(() => {
+    renderBalloonPose(0);
+    balResetTimer = null;
+  }, 1500);
 }
 
 // ───────────────────── LAB 3: ENERGY TRANSFORMER ─────────────────────
