@@ -173,6 +173,18 @@
             <button type="button" class="btn btn-ghost" onclick="resetToyCar()">↺ Reset</button>
           </div>
           <div id="frictionResult" class="rule-banner">Pick a surface and click <strong>Push the Car!</strong> to test friction.</div>
+
+          <!-- Surface Comparison Chart -->
+          <div class="mini-panel">
+            <h4>📊 Your Surface Race Results (Compare Friction!)</h4>
+            <div id="frictionBars" class="race-bars"></div>
+          </div>
+
+          <div class="fun-notes-grid">
+            <div class="fun-note"><strong>💡 Did You Know?</strong>Football shoes have spikes and car tyres have grooves to <strong>increase friction</strong> so they don’t slip!</div>
+            <div class="fun-note"><strong>🛢️ Helpful Trick!</strong>Oiling a squeaky door hinge makes metal smoother, so friction <strong>decreases</strong> and the noise stops.</div>
+            <div class="fun-note"><strong>🤲 Try It Now!</strong>Rub your palms together fast for 5 seconds. Feeling warm? Friction turns motion into <strong>heat energy</strong>!</div>
+          </div>
         </div>
       </div>
 
@@ -184,6 +196,34 @@
           <div id="forceDemoStage" class="demo-stage">
             <div id="forceDemoSvg" class="demo-svg"></div>
             <div id="forceDemoText" class="demo-text"></div>
+          </div>
+
+          <!-- Interactive Mini-Experiments -->
+          <div class="mini-exp-grid">
+            <div class="mini-panel">
+              <h4>🧲 Try Magnet Poles (Attract vs. Repel!)</h4>
+              <div class="magnet-play" id="magnetPlay">
+                <div class="mag-bar mag-left"><span class="m-s">S</span><span class="m-n">N</span></div>
+                <div class="mag-effect" id="magEffect">↔️</div>
+                <div class="mag-bar mag-right" id="magRight"><span class="m-s">S</span><span class="m-n">N</span></div>
+              </div>
+              <div class="row-center" style="margin-top:10px;">
+                <button type="button" class="btn btn-force btn-sm" onclick="flipTestMagnet()">🔄 Flip Right Magnet</button>
+              </div>
+              <div id="magCaption" class="mini-cap">Unlike poles (<strong>N–S</strong>) face each other → <strong>ATTRACT!</strong></div>
+            </div>
+
+            <div class="mini-panel">
+              <h4>🚢 Float or Sink? (Buoyant Force Test!)</h4>
+              <div class="chip-row" style="margin-bottom:10px;">
+                <button type="button" class="chip" onclick="testFloat('wood')">🪵 Wood</button>
+                <button type="button" class="chip" onclick="testFloat('stone')">🪨 Stone</button>
+                <button type="button" class="chip" onclick="testFloat('duck')">🦆 Duck</button>
+                <button type="button" class="chip" onclick="testFloat('coin')">🪙 Coin</button>
+                <button type="button" class="chip" onclick="testFloat('ship')">🚢 Ship</button>
+              </div>
+              <div class="water-tank" id="waterTank"><span class="water-obj" id="waterObj">🦆</span><span class="water-lbl" id="waterLbl">Tap an object to drop it in water!</span></div>
+            </div>
           </div>
         </div>
       </div>
@@ -218,6 +258,26 @@
 
           <div id="energyChainStage" class="chain-stage"></div>
           <div id="energyRenewBanner" class="rule-banner"></div>
+
+          <!-- Interactive Mini-Game: Sort Renewable vs Non-Renewable -->
+          <div class="mini-panel sort-game">
+            <div class="row-between">
+              <h4 style="margin:0;">🎮 Quick Game: Sort the Energy Source!</h4>
+              <span class="topic-meta" id="sortScoreBadge">Sorted: 0 / 0</span>
+            </div>
+            <div class="sort-prompt" id="sortPrompt">☀️ Sunlight</div>
+            <div class="row-center" style="gap:12px;">
+              <button type="button" class="btn btn-mix" onclick="answerSortGame(true)">🌱 Renewable</button>
+              <button type="button" class="btn btn-energy" onclick="answerSortGame(false)">⚠️ Non-Renewable</button>
+            </div>
+            <div id="sortFeedback" class="mini-cap" style="margin-top:8px;">Tap whether this energy source can naturally refill itself!</div>
+          </div>
+
+          <div class="fun-notes-grid">
+            <div class="fun-note"><strong>☀️ Amazing Fact!</strong>Enough sunlight hits Earth in just <strong>1 hour</strong> to power the whole world for an entire year!</div>
+            <div class="fun-note"><strong>🌍 Why Save Fuel?</strong>Coal, petrol &amp; gas took <strong>millions of years</strong> to form underground — once used up, they are gone!</div>
+            <div class="fun-note"><strong>🦸 Be an Energy Hero!</strong>Switch off fans when leaving a room, use LED bulbs, and walk or cycle for short trips!</div>
+          </div>
         </div>
       </div>
 
@@ -258,6 +318,11 @@
               <li><strong>Rule to remember:</strong> Energy cannot be destroyed — it only <strong>changes form</strong>!</li>
             </ul>
           </div>
+        </div>
+
+        <div class="card lab-card" style="margin-top:16px;">
+          <h3>🃏 Tap Any Question Card to Flip &amp; Reveal the Answer!</h3>
+          <div class="flip-grid" id="flipCardsGrid"></div>
         </div>
       </div>
     </section>

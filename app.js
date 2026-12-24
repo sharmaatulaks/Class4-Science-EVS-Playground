@@ -300,10 +300,25 @@ function resetToyCar() {
   document.getElementById('frictionResult').innerHTML = `Surface: <strong>${SURFACES[curSurface].label}</strong> (${SURFACES[curSurface].friction}). Click <strong>Push the Car!</strong>`;
 }
 
+const frictionScores = { ice: 0, wood: 0, grass: 0, sand: 0 };
+function renderFrictionBars() {
+  const el = document.getElementById('frictionBars');
+  if (!el) return;
+  const cols = { ice: '#0284c7', wood: '#d97706', grass: '#16a34a', sand: '#ea580c' };
+  const names = { ice: '🧊 Smooth Ice', wood: '🪵 Wood Floor', grass: '🌿 Grass', sand: '🏖️ Sandpaper' };
+  el.innerHTML = Object.keys(SURFACES).map(k => `
+    <div class="race-row">
+      <span>${names[k]}</span>
+      <div class="race-track"><div class="race-fill" style="width:${frictionScores[k]}%; background:${cols[k]};"></div></div>
+      <span>${frictionScores[k] ? frictionScores[k] + ' cm' : '—'}</span>
+    </div>`).join('');
+}
+
 function pushToyCar() {
   const push = Number(document.getElementById('pushStrength').value);
   const info = SURFACES[curSurface];
   const distPct = Math.min(92, Math.max(8, Math.round(push * 10 * info.factor)));
+  frictionScores[curSurface] = Math.max(frictionScores[curSurface], distPct);
   const trackW = document.getElementById('trackSurface').clientWidth || 700;
   const maxLeft = Math.max(40, trackW - 76);
   const targetPx = Math.round(16 + (distPct / 100) * (maxLeft - 16));
@@ -314,6 +329,101 @@ function pushToyCar() {
   });
   document.getElementById('frictionResult').innerHTML =
     `Distance: <strong>${distPct} cm</strong> on <strong>${info.label}</strong> (${info.friction}) with Push <strong>${push}/10</strong>!<br>${info.note}`;
+  renderFrictionBars();
+  playTone('ok');
+}
+
+// Interactive Magnet Flip & Float/Sink
+let magnetSamePole = false;
+function flipTestMagnet() {
+  magnetSamePole = !magnetSamePole;
+  const play = document.getElementById('magnetPlay');
+  const right = document.getElementById('magRight');
+  const eff = document.getElementById('magEffect');
+  const cap = document.getElementById('magCaption');
+  if (magnetSamePole) {
+    right.innerHTML = '<span class="m-n">N</span><span class="m-s">S</span>';
+    play.className = 'magnet-play mag-repel';
+    eff.textContent = '💥';
+    cap.innerHTML = 'Like poles (<strong>N–N</strong>) face each other → <strong>REPEL (Push Apart)!</strong>';
+    playTone('no');
+  } else {
+    right.innerHTML = '<span class="m-s">S</span><span class="m-n">N</span>';
+    play.className = 'magnet-play mag-attract';
+    eff.textContent = '🤝';
+    cap.innerHTML = 'Unlike poles (<strong>N–S</strong>) face each other → <strong>ATTRACT (Pull Together)!</strong>';
+    playTone('ok');
+  }
+}
+
+const FLOAT_ITEMS = {
+  wood: { ico: '🪵', floats: true, note: 'Wood FLOATS — buoyant push holds it up!' },
+  stone: { ico: '🪨', floats: false, note: 'Stone SINKS — heavier than the water it pushes aside!' },
+  duck: { ico: '🦆', floats: true, note: 'Rubber duck FLOATS — full of light air inside!' },
+  coin: { ico: '🪙', floats: false, note: 'Metal coin SINKS — gravity pulls it straight down!' },
+  ship: { ico: '🚢', floats: true, note: 'Ship FLOATS — wide hollow shape creates HUGE buoyant force!' }
+};
+function testFloat(key) {
+  const it = FLOAT_ITEMS[key];
+  const obj = document.getElementById('waterObj');
+  const lbl = document.getElementById('waterLbl');
+  obj.textContent = it.ico;
+  obj.classList.toggle('sink', !it.floats);
+  lbl.textContent = it.note;
+  playTone(it.floats ? 'ok' : 'no');
+}
+
+// Mini Sort Game: Renewable vs Non-Renewable
+const SORT_BANK = [
+  { label: '☀️ Sunlight', isRenew: true, why: 'The Sun shines every day — never runs out!' },
+  { label: '🪨 Coal', isRenew: false, why: 'Coal takes millions of years to form underground.' },
+  { label: '💨 Wind', isRenew: true, why: 'Moving air is clean and always available!' },
+  { label: '⛽ Petrol', isRenew: false, why: 'Petrol is a limited fossil fuel that causes smoke.' },
+  { label: '💧 Flowing Water', isRenew: true, why: 'Rivers keep flowing via the water cycle!' },
+  { label: '🔥 LPG / Natural Gas', isRenew: false, why: 'Limited underground fuel — save it!' },
+  { label: '🍎 Food / Crops', isRenew: true, why: 'Plants grow again every season!' },
+  { label: '🔋 Single-Use Battery', isRenew: false, why: 'Runs out once used — rechargeable is better!' }
+];
+let sortIdx = 0; let sortRight = 0; let sortTotal = 0;
+function renderSortPrompt() {
+  document.getElementById('sortPrompt').textContent = SORT_BANK[sortIdx % SORT_BANK.length].label;
+  document.getElementById('sortScoreBadge').textContent = `Score: ${sortRight} / ${sortTotal}`;
+}
+function answerSortGame(pickRenew) {
+  const cur = SORT_BANK[sortIdx % SORT_BANK.length];
+  sortTotal++;
+  const ok = pickRenew === cur.isRenew;
+  if (ok) { sortRight++; playTone('ok'); } else { playTone('no'); }
+  document.getElementById('sortFeedback').innerHTML = ok
+    ? `✅ <strong>Correct!</strong> ${cur.why}`
+    : `❌ Not quite — ${cur.label} is <strong>${cur.isRenew ? 'Renewable' : 'Non-Renewable'}</strong>. ${cur.why}`;
+  sortIdx++;
+  renderSortPrompt();
+}
+
+// Flip-to-Reveal Quick Note Cards
+const FLIP_CARDS = [
+  { q: 'Why do car tyres have grooves?', a: 'Grooves increase friction so tyres grip the road and don’t slip!' },
+  { q: 'What is the difference between Contact & Non-Contact force?', a: 'Contact forces need touching (Friction, Muscular); Non-contact work from a distance (Gravity, Magnetic)!' },
+  { q: 'Why does a giant metal ship float?', a: 'Its wide hollow shape pushes lots of water aside, creating strong buoyant force upward!' },
+  { q: 'What is the Golden Rule of Energy?', a: 'Energy cannot be created or destroyed — it only changes from one form to another!' },
+  { q: 'What energy change happens in a TV?', a: 'Electrical energy changes into Light (pictures) and Sound (audio)!' },
+  { q: 'Why are Solar & Wind better than Coal?', a: 'They are clean, renewable (never run out), and do not pollute the air!' }
+];
+function buildFlipCards() {
+  const el = document.getElementById('flipCardsGrid');
+  if (!el) return;
+  el.innerHTML = FLIP_CARDS.map((c, i) => `
+    <div class="flip-card" id="fcard${i}" onclick="toggleFlipCard(${i})">
+      <div class="fc-body">${c.q}</div>
+      <small>Tap to reveal answer 👆</small>
+    </div>`).join('');
+}
+function toggleFlipCard(i) {
+  const el = document.getElementById(`fcard${i}`);
+  const isFlipped = el.classList.toggle('flipped');
+  el.querySelector('.fc-body').textContent = isFlipped ? FLIP_CARDS[i].a : FLIP_CARDS[i].q;
+  el.querySelector('small').textContent = isFlipped ? 'Tap to hide ↺' : 'Tap to reveal answer 👆';
   playTone('ok');
 }
 
@@ -819,6 +929,9 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   buildForceExplorer();
+  renderFrictionBars();
+  renderSortPrompt();
+  buildFlipCards();
   selectEnergyChain('sun');
   refreshHeaderAndHome();
   if (!state.profileSet) openWelcomeModal();
