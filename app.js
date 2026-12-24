@@ -452,6 +452,259 @@ function showForceDemo(id, btn) {
   const f = FORCE_DEMOS.find(x => x.id === id) || FORCE_DEMOS[0];
   document.getElementById('forceDemoSvg').innerHTML = f.svg;
   document.getElementById('forceDemoText').innerHTML = `<h4>${f.icon} ${f.title}</h4><p>${f.desc}</p>`;
+
+  // Show ONLY the interactive playground belonging to the clicked force!
+  document.querySelectorAll('.force-play').forEach(el => el.classList.add('hidden'));
+  const target = document.getElementById(`fp-${f.id}`);
+  if (target) target.classList.remove('hidden');
+
+  if (f.id === 'muscular') setMuscularMode(curMuscMode);
+  if (f.id === 'gravity') setGravityMode(curGravMode);
+  if (f.id === 'friction') updateCycleFriction();
+}
+
+// ── FUNNY CARTOON SOUNDS (Web Audio) ──
+function playFunnySound(kind) {
+  if (!state.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.connect(g); g.connect(audioCtx.destination);
+    if (kind === 'boing') {
+      // Funny balloon snap + comic boing-bonk!
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.12);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.34);
+      osc.frequency.exponentialRampToValueAtTime(420, now + 0.46);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.62);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.64);
+      osc.start(now); osc.stop(now + 0.65);
+    } else if (kind === 'whoosh') {
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(180, now + 0.35);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      osc.start(now); osc.stop(now + 0.38);
+    } else if (kind === 'thud') {
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(48, now + 0.22);
+      g.gain.setValueAtTime(0.16, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.start(now); osc.stop(now + 0.25);
+    }
+  } catch (_) {}
+}
+
+// ── 1. MUSCULAR FORCE: PULL, PUSH TRUCK & PULLEY ──
+let curMuscMode = 'pull';
+function setMuscularMode(mode) {
+  curMuscMode = mode;
+  document.querySelectorAll('[data-musc]').forEach(b => b.classList.toggle('active', b.dataset.musc === mode));
+  const sc = document.getElementById('muscularScene');
+  if (mode === 'pull') {
+    sc.innerHTML = `<div class="anim-label">Pulling Heavy Weight Toward You!</div>
+      <div class="anim-actor" id="mPerson" style="left:16%; bottom:26px;">🧍</div>
+      <div class="anim-actor" id="mRope" style="left:29%; bottom:42px; font-size:26px;">━━━━</div>
+      <div class="anim-actor" id="mObj" style="left:58%; bottom:24px;">🏋️</div>`;
+    document.getElementById('muscularCap').innerHTML = 'Person uses arm &amp; leg muscles to <strong>PULL</strong> the heavy weight closer!';
+  } else if (mode === 'push') {
+    sc.innerHTML = `<div class="anim-label">Pushing Heavy Truck Forward!</div>
+      <div class="anim-actor" id="mPerson" style="left:14%; bottom:26px;">🧍</div>
+      <div class="anim-actor" id="mObj" style="left:27%; bottom:20px; font-size:66px; transform:scaleX(-1);">🚚</div>`;
+    document.getElementById('muscularCap').innerHTML = 'Person applies <strong>PUSH</strong> muscular force to roll the heavy truck forward!';
+  } else {
+    sc.innerHTML = `<div class="anim-label">Pulling Weight UP Using a Pulley!</div>
+      <div class="anim-actor" style="left:50%; top:14px; transform:translateX(-50%); font-size:32px;">⭕</div>
+      <div class="anim-actor" id="mPerson" style="left:28%; bottom:24px;">🧍</div>
+      <div class="anim-actor" id="mObj" style="left:58%; bottom:24px;">🪣</div>
+      <div class="anim-actor" style="left:41%; top:40px; font-size:20px;">┃ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ┃</div>`;
+    document.getElementById('muscularCap').innerHTML = 'Pulling the rope <strong>DOWN</strong> lifts the heavy water bucket <strong>UP</strong> using a pulley!';
+  }
+}
+
+function triggerMuscularAction() {
+  const p = document.getElementById('mPerson');
+  const o = document.getElementById('mObj');
+  if (!o) return;
+  playTone('ok');
+  if (curMuscMode === 'pull') {
+    o.style.left = '34%';
+    document.getElementById('muscularCap').innerHTML = '✅ <strong>PULLED!</strong> Weight moved closer toward the person using Muscular Force!';
+  } else if (curMuscMode === 'push') {
+    p.style.left = '46%';
+    o.style.left = '59%';
+    document.getElementById('muscularCap').innerHTML = '✅ <strong>PUSHED!</strong> The truck moved forward thanks to Muscular Force!';
+  } else {
+    p.style.bottom = '14px';
+    o.style.bottom = '86px';
+    document.getElementById('muscularCap').innerHTML = '✅ <strong>LIFTED!</strong> Pulling down lifted the bucket UP over the pulley wheel!';
+  }
+}
+
+// ── 2. GRAVITATIONAL FORCE: STONE & FALLING FRUITS/LEAVES ──
+let curGravMode = 'stone';
+function setGravityMode(mode) {
+  curGravMode = mode;
+  document.querySelectorAll('[data-grav]').forEach(b => b.classList.toggle('active', b.dataset.grav === mode));
+  const sc = document.getElementById('gravityScene');
+  const btn = document.getElementById('gravActionBtn');
+  if (mode === 'stone') {
+    sc.innerHTML = `<div class="anim-label">Throw a Stone Into the Sky!</div>
+      <div class="anim-actor" style="left:28%; bottom:24px;">🧍</div>
+      <div class="grav-stone" id="gStone">🪨</div>`;
+    btn.textContent = '🚀 Throw Stone Up!';
+    document.getElementById('gravityCap').innerHTML = 'Whatever goes UP must come <strong>DOWN</strong> — Earth’s gravity pulls it back!';
+  } else {
+    sc.innerHTML = `<div class="anim-label">Ripe Fruits &amp; Leaves Fall Down!</div>
+      <div class="grav-tree" id="gTree">🌳</div>
+      <div class="grav-leaf" id="gl1" style="left:42%;">🍎</div>
+      <div class="grav-leaf" id="gl2" style="left:54%;">🍂</div>
+      <div class="grav-leaf" id="gl3" style="left:48%;">🥭</div>
+      <div class="grav-leaf" id="gl4" style="left:59%;">🍃</div>`;
+    btn.textContent = '🌬️ Shake the Tree!';
+    document.getElementById('gravityCap').innerHTML = 'Ripe fruits &amp; dry leaves fall straight to the ground due to <strong>Gravity</strong>!';
+  }
+}
+
+function triggerGravityAction() {
+  if (curGravMode === 'stone') {
+    const s = document.getElementById('gStone');
+    if (!s) return;
+    s.style.bottom = '112px';
+    playFunnySound('whoosh');
+    document.getElementById('gravityCap').innerHTML = 'Going UP… slowing down… <strong>Gravity is pulling it back!</strong>';
+    setTimeout(() => {
+      s.style.bottom = '24px';
+      playFunnySound('thud');
+      document.getElementById('gravityCap').innerHTML = '⬇️ <strong>PLOP!</strong> Gravity pulled the stone right back down to Earth!';
+    }, 680);
+  } else {
+    const tree = document.getElementById('gTree');
+    if (tree) { tree.classList.remove('shake-tree'); void tree.offsetWidth; tree.classList.add('shake-tree'); }
+    ['gl1', 'gl2', 'gl3', 'gl4'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.top = '26px';
+      setTimeout(() => {
+        el.style.top = '114px';
+        el.style.transform = `rotate(${i % 2 ? 40 : -35}deg)`;
+      }, 100 + i * 110);
+    });
+    playFunnySound('thud');
+    document.getElementById('gravityCap').innerHTML = '⬇️ Ripe fruits and leaves all fell DOWN toward the Earth because of <strong>Gravity!</strong>';
+  }
+}
+
+// ── 3. FRICTIONAL FORCE: CYCLE IN SAND WITH SWEAT ──
+const CYC_LEVELS = {
+  1: { name: 'Smooth Road (Very Low Friction)', bg: '#94a3b8', sweat: '', face: '😁', dist: 80, msg: 'Super smooth road! Almost NO friction — cycling feels effortless! 😁' },
+  2: { name: 'Wood Path (Low Friction)', bg: '#d97706', sweat: '💧', face: '🙂', dist: 64, msg: 'Easy ride with light friction!' },
+  3: { name: 'Thick Grass (Medium Friction)', bg: '#22c55e', sweat: '💦', face: '😅', dist: 48, msg: 'Grass rubs the tyres — a little harder to pedal! 😅' },
+  4: { name: 'Gravel & Stones (High Friction)', bg: '#a16207', sweat: '💦💦', face: '😓', dist: 32, msg: 'Lots of friction! The rider is sweating hard! 😓' },
+  5: { name: 'Deep Desert Sand (VERY HIGH Friction!)', bg: '#f59e0b', sweat: '💦💦💦', face: '😫', dist: 16, msg: 'WHOA! Deep sand creates HUGE friction — cycle barely moves and rider is drenched in sweat! 😫💦' }
+};
+function updateCycleFriction() {
+  const lvl = Number(document.getElementById('cycFricSlider').value);
+  const info = CYC_LEVELS[lvl];
+  document.getElementById('cycFricLabel').textContent = `${lvl} / 5 (${info.name})`;
+  document.getElementById('cycleGround').style.background = info.bg;
+  document.getElementById('sweatDrops').textContent = info.sweat;
+  document.getElementById('riderFace').textContent = info.face;
+  document.getElementById('cycleCap').innerHTML = info.msg;
+}
+function pedalCycle() {
+  const lvl = Number(document.getElementById('cycFricSlider').value);
+  const info = CYC_LEVELS[lvl];
+  const wrap = document.getElementById('cyclistWrap');
+  updateCycleFriction();
+  wrap.style.left = '24px';
+  setTimeout(() => {
+    wrap.style.left = `${info.dist}%`;
+  }, 50);
+  playTone(lvl <= 2 ? 'ok' : 'no');
+}
+
+// ── 5. ELASTIC FORCE: BOW & ARROW + FUNNY BALLOON SNAP ──
+function setElasticMode(mode) {
+  document.querySelectorAll('[data-elas]').forEach(b => b.classList.toggle('active', b.dataset.elas === mode));
+  document.getElementById('elasticBowWrap').classList.toggle('hidden', mode !== 'bow');
+  document.getElementById('elasticBalloonWrap').classList.toggle('hidden', mode !== 'balloon');
+}
+
+function shootArrow() {
+  const f = Number(document.getElementById('bowForceSlider').value);
+  const arr = document.getElementById('flyingArrow');
+  const cap = document.getElementById('bowCap');
+  arr.style.transition = 'none';
+  arr.style.opacity = '1';
+  arr.style.left = '82px';
+  arr.style.bottom = '54px';
+  arr.style.transform = 'rotate(0deg)';
+  void arr.offsetWidth;
+  arr.style.transition = 'left 0.8s ease-out, bottom 0.8s cubic-bezier(0.25,0.8,0.4,1), transform 0.8s ease';
+
+  if (f <= 4) {
+    arr.style.left = '46%';
+    arr.style.bottom = '16px';
+    arr.style.transform = 'rotate(38deg)';
+    cap.innerHTML = '😮 <strong>Too Weak!</strong> Less elastic pull — the arrow fell BEFORE the target board! Try 5–7!';
+    playFunnySound('thud');
+  } else if (f <= 7) {
+    arr.style.left = 'calc(100% - 134px)';
+    arr.style.bottom = '50px';
+    arr.style.transform = 'rotate(0deg)';
+    cap.innerHTML = '🎯 <strong>BULLSEYE!! PERFECT ELASTIC FORCE!</strong> Right on the target board! 🎉';
+    playTone('fanfare');
+    launchConfetti(45);
+  } else {
+    arr.style.left = '95%';
+    arr.style.bottom = '126px';
+    arr.style.transform = 'rotate(-24deg)';
+    cap.innerHTML = '💨 <strong>Too Strong!</strong> Extra elastic force sent the arrow FLYING OVER the target! Try 5–7!';
+    playFunnySound('whoosh');
+  }
+}
+
+let balStretch = 0;
+function stretchBalloon() {
+  balStretch = Math.min(3, balStretch + 1);
+  document.getElementById('balStretchCnt').textContent = balStretch;
+  document.getElementById('balBubble').classList.add('hidden');
+  document.getElementById('balFace').textContent = balStretch >= 2 ? '😬' : '😄';
+  document.getElementById('balFace').classList.remove('shake');
+  const scale = 1 + balStretch * 0.45;
+  document.getElementById('balBody').style.bottom = '24px';
+  document.getElementById('balBody').style.transform = `translateX(-50%) scaleX(${scale})`;
+  document.getElementById('balRightHand').style.right = `${36 - balStretch * 7}%`;
+  document.querySelector('.bal-left').style.left = `${36 - balStretch * 7}%`;
+  document.getElementById('balCap').innerHTML = balStretch === 3
+    ? '⚠️ Stretched SUPER TIGHT with Elastic Force! Press <strong>Let Go!</strong> 😂'
+    : `Stretched ${balStretch}/3! Stretch more or press <strong>Let Go!</strong>`;
+  playTone('ok');
+}
+
+function releaseBalloon() {
+  const face = document.getElementById('balFace');
+  const bal = document.getElementById('balBody');
+  const bub = document.getElementById('balBubble');
+  bal.style.transform = 'translateX(-50%) scaleX(0.9) scaleY(1.2)';
+  bal.style.bottom = '82px';
+  document.getElementById('balRightHand').style.right = '36%';
+  document.querySelector('.bal-left').style.left = '36%';
+  face.textContent = '😵';
+  face.classList.remove('shake'); void face.offsetWidth; face.classList.add('shake');
+  bub.classList.remove('hidden');
+  playFunnySound('boing');
+  document.getElementById('balCap').innerHTML = '😂 <strong>SNAP!!</strong> Elastic force snapped the stretched balloon right onto the face — <em>"OUCH! OH NO!"</em>';
+  balStretch = 0;
+  document.getElementById('balStretchCnt').textContent = '0';
+  setTimeout(() => { bal.style.bottom = '24px'; bal.style.transform = 'translateX(-50%) scaleX(1)'; }, 900);
 }
 
 // ───────────────────── LAB 3: ENERGY TRANSFORMER ─────────────────────

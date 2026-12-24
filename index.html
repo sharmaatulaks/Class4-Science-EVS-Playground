@@ -188,42 +188,137 @@
         </div>
       </div>
 
-      <!-- LAB 2: TYPES OF FORCES EXPLORER -->
+      <!-- LAB 2: TYPES OF FORCES EXPLORER (Contextual Interactive Mini-Lab per Force!) -->
       <div id="lab-forces" class="lab-panel">
         <div class="card lab-card">
-          <h3>🧲 Tap Any Force to See It in Action!</h3>
+          <h3>🧲 Tap Any Force to Open Its Interactive Playground!</h3>
           <div class="force-exp-grid" id="forceExplorerGrid"></div>
           <div id="forceDemoStage" class="demo-stage">
             <div id="forceDemoSvg" class="demo-svg"></div>
             <div id="forceDemoText" class="demo-text"></div>
           </div>
 
-          <!-- Interactive Mini-Experiments -->
-          <div class="mini-exp-grid">
-            <div class="mini-panel">
-              <h4>🧲 Try Magnet Poles (Attract vs. Repel!)</h4>
-              <div class="magnet-play" id="magnetPlay">
-                <div class="mag-bar mag-left"><span class="m-s">S</span><span class="m-n">N</span></div>
-                <div class="mag-effect" id="magEffect">↔️</div>
-                <div class="mag-bar mag-right" id="magRight"><span class="m-s">S</span><span class="m-n">N</span></div>
+          <!-- 1. MUSCULAR FORCE PLAYGROUND -->
+          <div id="fp-muscular" class="force-play mini-panel">
+            <h4>💪 Try Muscular Force: Pull, Push &amp; Pulley!</h4>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip active" data-musc="pull" onclick="setMuscularMode('pull')">🏋️ Pull Weight Toward You</button>
+              <button type="button" class="chip" data-musc="push" onclick="setMuscularMode('push')">🚚 Push Heavy Truck</button>
+              <button type="button" class="chip" data-musc="pulley" onclick="setMuscularMode('pulley')">🪣 Pull Weight with Pulley</button>
+            </div>
+            <div class="scene-box" id="muscularScene"></div>
+            <div class="row-center" style="margin-top:10px;">
+              <button type="button" class="btn btn-force btn-sm" onclick="triggerMuscularAction()">💪 Apply Muscular Force!</button>
+            </div>
+            <div id="muscularCap" class="mini-cap">Tap <strong>Apply Muscular Force!</strong> to see the action!</div>
+          </div>
+
+          <!-- 2. GRAVITATIONAL FORCE PLAYGROUND -->
+          <div id="fp-gravity" class="force-play mini-panel hidden">
+            <h4>🍎 Try Gravity: Everything Falls Back Down!</h4>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip active" data-grav="stone" onclick="setGravityMode('stone')">🪨 Throw Stone to Sky</button>
+              <button type="button" class="chip" data-grav="tree" onclick="setGravityMode('tree')">🌳 Ripe Fruit &amp; Leaves Falling</button>
+            </div>
+            <div class="scene-box" id="gravityScene"></div>
+            <div class="row-center" style="margin-top:10px;">
+              <button type="button" class="btn btn-force btn-sm" id="gravActionBtn" onclick="triggerGravityAction()">🚀 Throw Stone Up!</button>
+            </div>
+            <div id="gravityCap" class="mini-cap">Gravity pulls every thrown object, leaf &amp; fruit back to Earth!</div>
+          </div>
+
+          <!-- 3. FRICTIONAL FORCE PLAYGROUND (Cycle in Sand + Sweat Slider!) -->
+          <div id="fp-friction" class="force-play mini-panel hidden">
+            <h4>🛞 Cycle in Sand — Slide Friction Level Up &amp; Watch the Sweat!</h4>
+            <div class="lab-controls-grid" style="margin:8px 0;">
+              <div>
+                <span class="setup-label">Friction Level: <strong id="cycFricLabel">3 / 5 (Thick Grass)</strong></span>
+                <input type="range" id="cycFricSlider" min="1" max="5" value="3" class="big-slider" oninput="updateCycleFriction()" />
               </div>
-              <div class="row-center" style="margin-top:10px;">
-                <button type="button" class="btn btn-force btn-sm" onclick="flipTestMagnet()">🔄 Flip Right Magnet</button>
+              <div style="text-align:center;">
+                <button type="button" class="btn btn-energy btn-sm" onclick="pedalCycle()">🚴 Pedal / Push Cycle!</button>
               </div>
-              <div id="magCaption" class="mini-cap">Unlike poles (<strong>N–S</strong>) face each other → <strong>ATTRACT!</strong></div>
+            </div>
+            <div class="scene-box cycle-scene" id="cycleScene">
+              <div class="cycle-ground" id="cycleGround"></div>
+              <div class="cyclist-wrap" id="cyclistWrap">
+                <div class="sweat-drops" id="sweatDrops">💦</div>
+                <div class="rider-face" id="riderFace">🙂</div>
+                <div class="cycle-icon">🚴</div>
+              </div>
+            </div>
+            <div id="cycleCap" class="mini-cap">Higher friction (like <strong>deep sand</strong>) makes the cyclist push harder and <strong>sweat more!</strong></div>
+          </div>
+
+          <!-- 4. MAGNETIC FORCE PLAYGROUND (Shown ONLY when Magnetic clicked!) -->
+          <div id="fp-magnet" class="force-play mini-panel hidden">
+            <h4>🧲 Try Magnet Poles (Attract vs. Repel!)</h4>
+            <div class="magnet-play" id="magnetPlay">
+              <div class="mag-bar mag-left"><span class="m-s">S</span><span class="m-n">N</span></div>
+              <div class="mag-effect" id="magEffect">🤝</div>
+              <div class="mag-bar mag-right" id="magRight"><span class="m-s">S</span><span class="m-n">N</span></div>
+            </div>
+            <div class="row-center" style="margin-top:10px;">
+              <button type="button" class="btn btn-force btn-sm" onclick="flipTestMagnet()">🔄 Flip Right Magnet</button>
+            </div>
+            <div id="magCaption" class="mini-cap">Unlike poles (<strong>N–S</strong>) face each other → <strong>ATTRACT!</strong></div>
+          </div>
+
+          <!-- 5. ELASTIC FORCE PLAYGROUND (Bow & Arrow + Funny Balloon Snap!) -->
+          <div id="fp-elastic" class="force-play mini-panel hidden">
+            <h4>🏹 Try Elastic Force: Bow &amp; Arrow + Funny Balloon Snap!</h4>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip active" data-elas="bow" onclick="setElasticMode('bow')">🎯 Bow &amp; Arrow Game</button>
+              <button type="button" class="chip" data-elas="balloon" onclick="setElasticMode('balloon')">🎈 Funny Balloon Stretch</button>
             </div>
 
-            <div class="mini-panel">
-              <h4>🚢 Float or Sink? (Buoyant Force Test!)</h4>
-              <div class="chip-row" style="margin-bottom:10px;">
-                <button type="button" class="chip" onclick="testFloat('wood')">🪵 Wood</button>
-                <button type="button" class="chip" onclick="testFloat('stone')">🪨 Stone</button>
-                <button type="button" class="chip" onclick="testFloat('duck')">🦆 Duck</button>
-                <button type="button" class="chip" onclick="testFloat('coin')">🪙 Coin</button>
-                <button type="button" class="chip" onclick="testFloat('ship')">🚢 Ship</button>
+            <!-- Bow & Arrow Target Game -->
+            <div id="elasticBowWrap">
+              <div class="lab-controls-grid" style="margin:8px 0;">
+                <div>
+                  <span class="setup-label">Pull-Back Force: <strong id="bowForceLabel">6</strong> / 10</span>
+                  <input type="range" id="bowForceSlider" min="1" max="10" value="6" class="big-slider" oninput="document.getElementById('bowForceLabel').textContent=this.value" />
+                </div>
+                <div style="text-align:center;">
+                  <button type="button" class="btn btn-force btn-sm" onclick="shootArrow()">🏹 Pull &amp; Release Arrow!</button>
+                </div>
               </div>
-              <div class="water-tank" id="waterTank"><span class="water-obj" id="waterObj">🦆</span><span class="water-lbl" id="waterLbl">Tap an object to drop it in water!</span></div>
+              <div class="scene-box bow-scene">
+                <div class="archer-guy">🧍🏹</div>
+                <div class="flying-arrow" id="flyingArrow">➡️</div>
+                <div class="target-board">🎯</div>
+              </div>
+              <div id="bowCap" class="mini-cap">Too weak (1–4) = falls short! Just right (5–7) = <strong>BULLSEYE!</strong> Too strong (8–10) = flies over!</div>
             </div>
+
+            <!-- Funny Balloon Snap -->
+            <div id="elasticBalloonWrap" class="hidden">
+              <div class="scene-box balloon-scene" id="balloonScene">
+                <div class="bal-face" id="balFace">😄</div>
+                <div class="bal-hand bal-left">🤚</div>
+                <div class="bal-body" id="balBody">🎈</div>
+                <div class="bal-hand bal-right" id="balRightHand">🤚</div>
+                <div class="bal-bubble hidden" id="balBubble">OH NO!! OUCH! 😵</div>
+              </div>
+              <div class="row-center" style="margin-top:10px; gap:10px;">
+                <button type="button" class="btn btn-force btn-sm" onclick="stretchBalloon()">↔️ Stretch Balloon (<span id="balStretchCnt">0</span>/3)</button>
+                <button type="button" class="btn btn-coral btn-sm" onclick="releaseBalloon()">😂 Let Go!</button>
+              </div>
+              <div id="balCap" class="mini-cap">Stretch the balloon with both hands… then press <strong>Let Go!</strong> (Sound ON 🔊!)</div>
+            </div>
+          </div>
+
+          <!-- 6. BUOYANT FORCE PLAYGROUND (Shown ONLY when Buoyant clicked!) -->
+          <div id="fp-buoyant" class="force-play mini-panel hidden">
+            <h4>🚢 Float or Sink? (Buoyant Force Test!)</h4>
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button type="button" class="chip" onclick="testFloat('wood')">🪵 Wood</button>
+              <button type="button" class="chip" onclick="testFloat('stone')">🪨 Stone</button>
+              <button type="button" class="chip" onclick="testFloat('duck')">🦆 Duck</button>
+              <button type="button" class="chip" onclick="testFloat('coin')">🪙 Coin</button>
+              <button type="button" class="chip" onclick="testFloat('ship')">🚢 Ship</button>
+            </div>
+            <div class="water-tank" id="waterTank"><span class="water-obj" id="waterObj">🦆</span><span class="water-lbl" id="waterLbl">Tap an object to drop it in water!</span></div>
           </div>
         </div>
       </div>
