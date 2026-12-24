@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Science &amp; EVS Playground — Class 4 (Force &amp; Energy)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Montserrat:ital,wght@1,800&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <canvas id="confettiCanvas" class="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- First-Time Welcome / Switch Kid Modal -->
+  <div id="welcomeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+    <div class="modal-card bounce-in">
+      <div class="welcome-emoji">🔬</div>
+      <h2 id="welcomeTitle">Welcome to Science Playground!</h2>
+      <p class="modal-sub">Class 4 EVS &amp; Science &bull; Force, Energy &amp; More Chapters Soon!</p>
+
+      <label for="kidNameInput" class="field-label">What is your name?</label>
+      <input type="text" id="kidNameInput" class="name-input" maxlength="24" placeholder="Enter your name" value="Vidvaan" autocomplete="off" />
+
+      <div class="field-label" style="margin-top:14px;">Pick your explorer buddy!</div>
+      <div class="avatar-grid" id="avatarGrid">
+        <button type="button" class="avatar-btn selected" data-avatar="🦁">🦁</button>
+        <button type="button" class="avatar-btn" data-avatar="🚀">🚀</button>
+        <button type="button" class="avatar-btn" data-avatar="🐼">🐼</button>
+        <button type="button" class="avatar-btn" data-avatar="🦄">🦄</button>
+        <button type="button" class="avatar-btn" data-avatar="🦊">🦊</button>
+        <button type="button" class="avatar-btn" data-avatar="⚡">⚡</button>
+      </div>
+
+      <button type="button" id="saveKidBtn" class="btn btn-primary btn-lg btn-full" style="margin-top:18px;">
+        Start Exploring! ✨
+      </button>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="top-header no-print">
+    <div class="container header-inner">
+      <button type="button" class="brand-btn" onclick="switchView('home')">
+        <span class="brand-icon">🔬</span>
+        <div>
+          <div class="brand-title">Science &amp; EVS Playground</div>
+          <div class="brand-sub">Class 4 &bull; CBSE / NCERT Chapters</div>
+        </div>
+      </button>
+
+      <div class="header-stats">
+        <a href="https://sharmaatulaks.github.io/Class4-Maths-Playground/" target="_blank" rel="noopener" class="maths-link-pill" title="Open Class 4 Maths Playground">🧮 Maths</a>
+        <button type="button" class="kid-pill" onclick="openWelcomeModal()" title="Switch Kid / Change Name">
+          <span id="hdrAvatar">🦁</span>
+          <span id="hdrKidName">Vidvaan</span>
+          <span class="kid-edit">✎</span>
+        </button>
+        <div class="stat-pill star-pill" title="Total Stars"><span>⭐</span> <strong id="hdrStars">0</strong></div>
+        <div class="stat-pill streak-pill" title="Current Streak"><span>🔥</span> <strong id="hdrStreak">0</strong></div>
+        <button type="button" id="soundToggleBtn" class="icon-pill" onclick="toggleSound()" title="Mute / Unmute">🔊</button>
+      </div>
+    </div>
+
+    <nav class="nav-bar" aria-label="Main navigation">
+      <div class="container nav-inner">
+        <button type="button" class="nav-tab active" data-view="home" onclick="switchView('home')">🏠 Home</button>
+        <button type="button" class="nav-tab" data-view="learn" onclick="switchView('learn')">🧪 Science Lab</button>
+        <button type="button" class="nav-tab" data-view="quiz" onclick="switchView('quiz')">🎯 Practice Quiz</button>
+        <button type="button" class="nav-tab" data-view="worksheet" onclick="switchView('worksheet')">🖨️ Worksheet</button>
+        <button type="button" class="nav-tab" data-view="progress" onclick="switchView('progress')">🏆 Progress</button>
+      </div>
+    </nav>
+  </header>
+
+  <main class="container main-wrap">
+
+    <!-- ══════════════ VIEW 1: HOME ══════════════ -->
+    <section id="view-home" class="view active">
+      <div class="hero-card">
+        <div class="hero-text">
+          <div class="hero-badge">Class 4 EVS &amp; Science Explorer</div>
+          <h1 id="heroGreeting">Hi Vidvaan! Ready to discover Science? 🚀</h1>
+          <p>Play with interactive Force &amp; Energy labs, solve fresh random scenarios without hints first, and learn step-by-step right after checking your answer!</p>
+          <div class="hero-cta-row">
+            <button type="button" class="btn btn-sun btn-lg" id="homeQuickQuizBtn" onclick="launchChapter('mixed')">
+              🚀 Quick 10-Q Easy Quiz
+            </button>
+            <button type="button" class="btn btn-white btn-lg" onclick="switchView('learn')">
+              🧪 Open Science Lab
+            </button>
+          </div>
+        </div>
+        <div class="hero-mascot" aria-hidden="true">
+          <div class="mascot-bubble" id="heroAvatar">🦁</div>
+          <div class="mascot-tags">
+            <span>Push/Pull</span><span>Solar</span><span>Magnet</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Difficulty & Question Count Selector -->
+      <div class="setup-bar card">
+        <div class="setup-group">
+          <span class="setup-label">Level:</span>
+          <div class="chip-row" id="homeDiffChips">
+            <button type="button" class="chip active" data-diff="easy">😊 Easy</button>
+            <button type="button" class="chip" data-diff="medium">😎 Moderate</button>
+            <button type="button" class="chip" data-diff="challenge">🧠 Hard</button>
+          </div>
+        </div>
+        <div class="setup-group">
+          <span class="setup-label">Questions:</span>
+          <div class="chip-row" id="homeCountChips">
+            <button type="button" class="chip active" data-count="10">10 Qs</button>
+            <button type="button" class="chip" data-count="15">15 Qs</button>
+            <button type="button" class="chip" data-count="20">20 Qs</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Chapter Cards (Rendered from CHAPTER_REGISTRY!) -->
+      <h2 class="section-heading">Explore Chapters</h2>
+      <div id="chapterGrid" class="topic-grid"></div>
+    </section>
+
+    <!-- ══════════════ VIEW 2: INTERACTIVE SCIENCE LAB ══════════════ -->
+    <section id="view-learn" class="view">
+      <div class="view-header">
+        <h2>🧪 Interactive Science Lab &amp; Revision Cards</h2>
+        <p>Push cars, pull magnets, build energy chains, and revise every key idea playfully!</p>
+      </div>
+
+      <div class="lab-tabs">
+        <button type="button" class="lab-tab active" data-lab="friction" onclick="switchLab('friction')">🚗 Force &amp; Friction Lab</button>
+        <button type="button" class="lab-tab" data-lab="forces" onclick="switchLab('forces')">🧲 Types of Forces</button>
+        <button type="button" class="lab-tab" data-lab="energy" onclick="switchLab('energy')">⚡ Energy Transformer</button>
+        <button type="button" class="lab-tab" data-lab="cards" onclick="switchLab('cards')">📘 Quick Revision Cards</button>
+      </div>
+
+      <!-- LAB 1: FORCE & FRICTION CAR RACE -->
+      <div id="lab-friction" class="lab-panel active">
+        <div class="card lab-card">
+          <h3>🚗 Toy Car Friction Simulator</h3>
+          <p class="muted">Choose a surface and push strength, then tap <strong>Push the Car!</strong> to see how <strong>Friction</strong> slows it down.</p>
+
+          <div class="lab-controls-grid">
+            <div>
+              <span class="setup-label">1. Surface:</span>
+              <div class="chip-row" id="surfaceChips" style="margin-top:6px;">
+                <button type="button" class="chip active" data-surf="ice" onclick="setSurface('ice')">🧊 Smooth Ice</button>
+                <button type="button" class="chip" data-surf="wood" onclick="setSurface('wood')">🪵 Wood Floor</button>
+                <button type="button" class="chip" data-surf="grass" onclick="setSurface('grass')">🌿 Grass</button>
+                <button type="button" class="chip" data-surf="sand" onclick="setSurface('sand')">🏖️ Sandpaper</button>
+              </div>
+            </div>
+            <div>
+              <span class="setup-label">2. Push Force: <strong id="pushValLabel">6</strong> / 10</span>
+              <input type="range" id="pushStrength" min="2" max="10" value="6" class="big-slider" oninput="document.getElementById('pushValLabel').textContent=this.value" />
+            </div>
+          </div>
+
+          <div class="track-wrap" id="trackWrap">
+            <div class="track-surface surf-ice" id="trackSurface">
+              <div class="track-marks"><span>0 cm</span><span>25 cm</span><span>50 cm</span><span>75 cm</span><span>100 cm</span></div>
+              <div class="toy-car" id="toyCar">🚗</div>
+            </div>
+          </div>
+
+          <div class="row-center" style="margin-top:12px;">
+            <button type="button" class="btn btn-force btn-lg" onclick="pushToyCar()">💨 Push the Car!</button>
+            <button type="button" class="btn btn-ghost" onclick="resetToyCar()">↺ Reset</button>
+          </div>
+          <div id="frictionResult" class="rule-banner">Pick a surface and click <strong>Push the Car!</strong> to test friction.</div>
+        </div>
+      </div>
+
+      <!-- LAB 2: TYPES OF FORCES EXPLORER -->
+      <div id="lab-forces" class="lab-panel">
+        <div class="card lab-card">
+          <h3>🧲 Tap Any Force to See It in Action!</h3>
+          <div class="force-exp-grid" id="forceExplorerGrid"></div>
+          <div id="forceDemoStage" class="demo-stage">
+            <div id="forceDemoSvg" class="demo-svg"></div>
+            <div id="forceDemoText" class="demo-text"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAB 3: ENERGY TRANSFORMER -->
+      <div id="lab-energy" class="lab-panel">
+        <div class="card lab-card">
+          <h3>⚡ Energy Chain Builder (How Energy Changes Form!)</h3>
+          <p class="muted">Tap any energy source to watch how it transforms into useful work, light, heat, or sound!</p>
+          <div class="chip-row" id="energySourceChips" style="margin:12px 0;">
+            <button type="button" class="chip active" data-esrc="sun" onclick="selectEnergyChain('sun')">☀️ Sun (Solar)</button>
+            <button type="button" class="chip" data-esrc="wind" onclick="selectEnergyChain('wind')">💨 Wind</button>
+            <button type="button" class="chip" data-esrc="water" onclick="selectEnergyChain('water')">💧 Flowing Water</button>
+            <button type="button" class="chip" data-esrc="food" onclick="selectEnergyChain('food')">🍎 Food (Chemical)</button>
+            <button type="button" class="chip" data-esrc="battery" onclick="selectEnergyChain('battery')">🔋 Battery</button>
+            <button type="button" class="chip" data-esrc="fuel" onclick="selectEnergyChain('fuel')">⛽ Fuel (Coal/Petrol)</button>
+          </div>
+          <div id="energyChainStage" class="chain-stage"></div>
+          <div id="energyRenewBanner" class="rule-banner"></div>
+        </div>
+      </div>
+
+      <!-- LAB 4: QUICK REVISION CARDS -->
+      <div id="lab-cards" class="lab-panel">
+        <div class="formula-grid">
+          <div class="f-card f-force">
+            <h4>💪 Force &amp; Its Types</h4>
+            <ul>
+              <li><strong>Force</strong> = a <strong>Push</strong> or a <strong>Pull</strong> on an object.</li>
+              <li><strong>Muscular Force:</strong> Using body muscles (lifting, kicking).</li>
+              <li><strong>Gravitational Force:</strong> Earth pulls everything down!</li>
+              <li><strong>Frictional Force:</strong> Opposes motion; rough = MORE friction.</li>
+              <li><strong>Magnetic Force:</strong> Pulls iron/steel; like poles repel, unlike attract.</li>
+              <li><strong>Elastic Force:</strong> Stretched spring/rubber band snaps back.</li>
+              <li><strong>Buoyant Force:</strong> Water pushes objects UP so they float.</li>
+            </ul>
+          </div>
+          <div class="f-card f-energy">
+            <h4>⚡ Energy &amp; Its Types</h4>
+            <ul>
+              <li><strong>Energy</strong> = the ability to do <strong>work</strong>.</li>
+              <li><strong>Solar Energy:</strong> From the Sun (plants, solar panels).</li>
+              <li><strong>Heat / Thermal:</strong> Cooking, warming, ironing.</li>
+              <li><strong>Light Energy:</strong> Helps us see (Sun, bulb, torch).</li>
+              <li><strong>Sound Energy:</strong> Made by vibrations (bell, drum).</li>
+              <li><strong>Wind &amp; Hydro:</strong> Moving air / flowing water turns turbines.</li>
+              <li><strong>Chemical Energy:</strong> Stored inside food, batteries &amp; fuel.</li>
+              <li><strong>Electrical Energy:</strong> Powers fans, TVs &amp; lights.</li>
+            </ul>
+          </div>
+          <div class="f-card f-green">
+            <h4>🌱 Renewable vs. Non-Renewable</h4>
+            <ul>
+              <li><strong>Renewable (Clean &amp; Never Runs Out):</strong> Sun, Wind, Flowing Water.</li>
+              <li><strong>Non-Renewable (Limited!):</strong> Coal, Petrol, Diesel, Natural Gas.</li>
+              <li><strong>Energy Saving Tips:</strong> Switch off fans &amp; lights when leaving a room, use sunlight, save water!</li>
+              <li><strong>Rule to remember:</strong> Energy cannot be destroyed — it only <strong>changes form</strong>!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ VIEW 3: PRACTICE QUIZ ══════════════ -->
+    <section id="view-quiz" class="view">
+      <div class="quiz-topbar card">
+        <div class="quiz-meta-left">
+          <span class="badge-topic" id="quizTopicBadge">Mixed Quiz</span>
+          <div class="chip-row" id="quizDiffSwitcher">
+            <button type="button" class="chip qdiff-chip" data-qdiff="easy" onclick="switchQuizDiff('easy')">Easy</button>
+            <button type="button" class="chip qdiff-chip" data-qdiff="medium" onclick="switchQuizDiff('medium')">Moderate</button>
+            <button type="button" class="chip qdiff-chip" data-qdiff="challenge" onclick="switchQuizDiff('challenge')">Hard</button>
+          </div>
+        </div>
+        <div class="quiz-progress-wrap">
+          <div class="quiz-prog-track"><div class="quiz-prog-fill" id="quizProgFill"></div></div>
+          <span id="quizCounter">Q 1 / 10</span>
+        </div>
+        <div class="quiz-meta-right">
+          <span>Score: <strong id="quizScore">0</strong></span>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="switchView('home')">✖ Quit</button>
+        </div>
+      </div>
+
+      <div id="quizCard" class="card question-card">
+        <div class="q-type-tag" id="qTypeTag">Multiple Choice</div>
+        <h3 class="q-prompt" id="qPrompt">Ready! Starting your quiz...</h3>
+        <div id="qVisual" class="q-visual"></div>
+
+        <div id="qMcqWrap" class="mcq-grid hidden"></div>
+
+        <form id="qInputForm" class="blank-form hidden" onsubmit="submitBlankAnswer(event)">
+          <input type="text" id="qBlankInput" class="blank-input" placeholder="Type your answer..." autocomplete="off" />
+          <button type="submit" id="qCheckBtn" class="btn btn-primary btn-lg">✅ Check Answer</button>
+        </form>
+
+        <!-- Post-Check Feedback (ONLY after answering!) -->
+        <div id="qFeedback" class="feedback-box hidden">
+          <div class="fb-head" id="fbHead"></div>
+          <div class="fb-hint" id="fbHint"></div>
+          <div class="fb-steps" id="fbSteps"></div>
+          <div class="fb-actions">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="jumpToRelevantLab()">🧪 Review in Science Lab</button>
+            <button type="button" class="btn btn-sun btn-lg" id="qNextBtn" onclick="nextQuestion()">Next Question ➡</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="quizResultCard" class="card result-card hidden">
+        <div class="res-emoji" id="resEmoji">🏆</div>
+        <h2 id="resTitle">Awesome job, Vidvaan!</h2>
+        <div class="res-score-big"><span id="resScore">0</span> / <span id="resTotal">10</span></div>
+        <p id="resMsg" class="muted"></p>
+        <div class="res-stats-row">
+          <div class="res-pill">⭐ +<span id="resStars">0</span> Stars</div>
+          <div class="res-pill">🎯 <span id="resPct">0</span>% Accuracy</div>
+          <div class="res-pill">🔥 Best Streak: <span id="resStreak">0</span></div>
+        </div>
+        <div class="res-actions">
+          <button type="button" class="btn btn-coral btn-lg hidden" id="resRetryWrongBtn" onclick="retrySessionMistakes()">🔁 Retry Wrong Answers</button>
+          <button type="button" class="btn btn-primary btn-lg" onclick="playAgainSameSettings()">🎲 New Fresh Quiz</button>
+          <button type="button" class="btn btn-ghost btn-lg" onclick="switchView('home')">🏠 Home</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ VIEW 4: INTERACTIVE PRINTABLE WORKSHEET ══════════════ -->
+    <section id="view-worksheet" class="view">
+      <div class="card ws-controls no-print">
+        <h3>🖨️ Interactive &amp; Printable Science Worksheet</h3>
+        <div class="ws-form-row">
+          <select id="wsTopic" class="big-select"></select>
+          <select id="wsDiff" class="big-select">
+            <option value="easy">Easy</option>
+            <option value="medium">Moderate</option>
+            <option value="challenge">Hard</option>
+          </select>
+          <select id="wsCount" class="big-select">
+            <option value="10">10 Questions</option>
+            <option value="15">15 Questions</option>
+            <option value="20">20 Questions</option>
+          </select>
+          <button type="button" class="btn btn-primary" onclick="generateWorksheet()">🎲 Generate New</button>
+          <button type="button" class="btn btn-sun" onclick="window.print()">🖨️ Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div id="worksheetSheet" class="ws-sheet card"></div>
+    </section>
+
+    <!-- ══════════════ VIEW 5: PROGRESS & BADGES ══════════════ -->
+    <section id="view-progress" class="view">
+      <div class="view-header">
+        <h2 id="progHeading">🏆 Vidvaan&rsquo;s Science Badges &amp; Progress</h2>
+        <p>Saved safely in this browser — keep exploring every chapter!</p>
+      </div>
+
+      <div class="prog-kpi-grid">
+        <div class="p-kpi"><span class="p-icon">⭐</span><strong id="prStars">0</strong><small>Total Stars</small></div>
+        <div class="p-kpi"><span class="p-icon">✅</span><strong id="prAnswered">0</strong><small>Questions Solved</small></div>
+        <div class="p-kpi"><span class="p-icon">🎯</span><strong id="prAcc">0%</strong><small>Overall Accuracy</small></div>
+        <div class="p-kpi"><span class="p-icon">🔥</span><strong id="prBestStreak">0</strong><small>Best Streak</small></div>
+      </div>
+
+      <div class="card">
+        <h3>📊 Chapter Mastery</h3>
+        <div id="topicMasteryBars" class="mastery-list"></div>
+      </div>
+
+      <div class="card">
+        <h3>🎖️ Explorer Badges</h3>
+        <div id="badgesGrid" class="badges-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="hist-head">
+          <h3>📅 Recent Quiz History</h3>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="clearProgressConfirm()">Reset Progress</button>
+        </div>
+        <div class="table-wrap">
+          <table class="hist-table">
+            <thead>
+              <tr><th>Date</th><th>Explorer</th><th>Chapter</th><th>Level</th><th>Score</th><th>Accuracy</th></tr>
+            </thead>
+            <tbody id="histTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="container footer-inner">
+      <div class="footer-note">Made with ❤️ for curious Class 4 explorers &bull; 100% Free &amp; Kid-Friendly</div>
+      <span class="aks-creator-badge" data-tooltip="Designed &amp; Built by Atul Kumar Sharma" title="Designed &amp; Built by Atul Kumar Sharma" aria-label="Designed &amp; Built by Atul Kumar Sharma">AKS</span>
+    </div>
+  </footer>
+
+  <!-- Modular Chapter Banks (Add future EVS chapters by adding 1 <script> here!) -->
+  <script>window.SCIENCE_CHAPTERS = [];</script>
+  <script src="chapters/force.js"></script>
+  <script src="chapters/energy.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

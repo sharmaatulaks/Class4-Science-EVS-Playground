@@ -1,0 +1,809 @@
+/* =========================================================================
+   Science & EVS Playground — Class 4 (Modular Chapter Architecture)
+   CBSE / NCERT aligned • Dynamic randomized quizzes • Interactive Science Lab
+   ========================================================================= */
+
+const STORE_KEY = 'science_playground_c4_v1';
+const DEFAULT_KID_NAME = 'Vidvaan';
+const DIFF_LABELS = { easy: 'Easy', medium: 'Moderate', challenge: 'Hard' };
+
+const CHAPTERS = window.SCIENCE_CHAPTERS || [];
+
+function defaultState() {
+  const topics = {};
+  CHAPTERS.forEach(ch => { topics[ch.id] = { answered: 0, correct: 0 }; });
+  return {
+    profileSet: false,
+    kidName: DEFAULT_KID_NAME,
+    avatar: '🦁',
+    sound: true,
+    stars: 0,
+    streak: 0,
+    bestStreak: 0,
+    totalAnswered: 0,
+    totalCorrect: 0,
+    topics,
+    history: [],
+    missedBank: []
+  };
+}
+
+let state = loadState();
+let homeDiff = 'easy';
+let homeCount = 10;
+
+let quiz = {
+  topic: 'mixed',
+  diff: 'easy',
+  questions: [],
+  idx: 0,
+  score: 0,
+  sessionStreak: 0,
+  sessionBestStreak: 0,
+  wrongQuestions: [],
+  answered: false,
+  isRetry: false
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const mergedTopics = defaultState().topics;
+    Object.entries(parsed.topics || {}).forEach(([k, v]) => { mergedTopics[k] = v; });
+    return { ...defaultState(), ...parsed, topics: mergedTopics };
+  } catch (_) {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (_) {}
+}
+
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const shuffle = arr => {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+};
+
+function normText(s) {
+  return String(s || '').trim().toLowerCase().replace(/[^a-z0-9 ]+/g, '').replace(/\s+/g, ' ');
+}
+
+function answersMatch(userRaw, q) {
+  const u = normText(userRaw);
+  if (!u) return false;
+  if (u === normText(q.answer)) return true;
+  if (Array.isArray(q.altAnswers) && q.altAnswers.some(a => normText(a) === u)) return true;
+  return false;
+}
+
+// ───────────────────── SOUND & CONFETTI ─────────────────────
+let audioCtx = null;
+function playTone(type) {
+  if (!state.sound) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = audioCtx.currentTime;
+    const notes = type === 'ok' ? [523.25, 659.25, 783.99] : type === 'fanfare' ? [523.25, 659.25, 783.99, 1046.5] : [250, 200];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type === 'no' ? 'triangle' : 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.08, now + i * 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + i * 0.08);
+      osc.stop(now + i * 0.08 + 0.26);
+    });
+  } catch (_) {}
+}
+
+function toggleSound() {
+  state.sound = !state.sound;
+  saveState();
+  document.getElementById('soundToggleBtn').textContent = state.sound ? '🔊' : '🔇';
+}
+
+function launchConfetti(burst = 45) {
+  const cv = document.getElementById('confettiCanvas');
+  if (!cv) return;
+  cv.width = window.innerWidth;
+  cv.height = window.innerHeight;
+  const ctx = cv.getContext('2d');
+  const colors = ['#0d9488', '#10b981', '#f59e0b', '#0284c7', '#f43f5e', '#fde047'];
+  const pieces = Array.from({ length: burst }, () => ({
+    x: Math.random() * cv.width, y: -10 - Math.random() * 50,
+    w: 7 + Math.random() * 7, h: 5 + Math.random() * 5,
+    vx: -2 + Math.random() * 4, vy: 3 + Math.random() * 4.5,
+    rot: Math.random() * 360, vr: -6 + Math.random() * 12,
+    c: pick(colors), life: 85 + Math.random() * 40
+  }));
+  let frame = 0;
+  function tick() {
+    frame++;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    pieces.forEach(p => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.08; p.rot += p.vr; p.life--;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate((p.rot * Math.PI) / 180);
+      ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, Math.min(1, p.life / 30));
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    });
+    if (frame < 130 && pieces.some(p => p.life > 0)) requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, cv.width, cv.height);
+  }
+  requestAnimationFrame(tick);
+}
+
+// ───────────────────── CHAPTER BANK BUILDER ─────────────────────
+function getChapterById(id) {
+  return CHAPTERS.find(c => c.id === id);
+}
+
+function buildQuestionPool(chapterId, diff) {
+  let raw = [];
+  if (chapterId === 'mixed') {
+    CHAPTERS.forEach(ch => {
+      ch.questions.forEach(q => raw.push({ ...q, topic: ch.id, topicTitle: ch.title, labTarget: ch.labTarget }));
+    });
+  } else {
+    const ch = getChapterById(chapterId);
+    if (ch) {
+      ch.questions.forEach(q => raw.push({ ...q, topic: ch.id, topicTitle: ch.title, labTarget: ch.labTarget }));
+    }
+  }
+  const exact = raw.filter(q => q.diff === diff);
+  const others = raw.filter(q => q.diff !== diff);
+  return { exact, others };
+}
+
+function generateQuestionSet(chapterId, diff, count) {
+  const { exact, others } = buildQuestionPool(chapterId, diff);
+  const chosen = [...shuffle(exact)];
+  if (chosen.length < count) {
+    chosen.push(...shuffle(others).slice(0, count - chosen.length));
+  }
+  return shuffle(chosen.slice(0, count)).map(q => ({
+    ...q,
+    options: q.format === 'mcq' && Array.isArray(q.options) ? (q.options.length === 2 ? q.options : shuffle(q.options)) : []
+  }));
+}
+
+// ───────────────────── HOME & CHAPTER CARDS ─────────────────────
+function renderChapterCards() {
+  const grid = document.getElementById('chapterGrid');
+  const cardsHtml = CHAPTERS.map(ch => {
+    const info = state.topics[ch.id] || { answered: 0, correct: 0 };
+    const accTxt = info.answered ? `Accuracy: ${Math.round((info.correct / info.answered) * 100)}% (${info.correct}/${info.answered})` : 'Not played yet';
+    return `<div class="topic-card" style="border-top-color:${ch.color};">
+      <div class="topic-icon">${ch.icon}</div>
+      <h3>${ch.title}</h3>
+      <p>${ch.shortDesc}</p>
+      <div class="topic-meta">${accTxt}</div>
+      <div class="topic-btns">
+        <button type="button" class="btn ${ch.btnClass}" onclick="launchChapter('${ch.id}')">Practice</button>
+        <button type="button" class="btn btn-ghost" onclick="openLab('${ch.labTarget}')">Science Lab</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const missedCount = (state.missedBank || []).length;
+  const mixCard = `<div class="topic-card" style="border-top-color:#10b981;">
+    <div class="topic-icon">🎲</div>
+    <h3>Mixed EVS Quiz</h3>
+    <p>A fun surprise mix from all ${CHAPTERS.length} chapters — fresh shuffled questions every time!</p>
+    <div class="topic-meta">Mistake Bank: ${missedCount}</div>
+    <div class="topic-btns">
+      <button type="button" class="btn btn-mix" onclick="launchChapter('mixed')">Start Mix</button>
+      <button type="button" class="btn btn-ghost" ${missedCount === 0 ? 'disabled' : ''} onclick="startMistakeRetry()">Retry Mistakes</button>
+    </div>
+  </div>`;
+
+  grid.innerHTML = cardsHtml + mixCard;
+
+  // Populate Worksheet chapter selector dynamically
+  const wsSel = document.getElementById('wsTopic');
+  if (wsSel && !wsSel.dataset.ready) {
+    wsSel.innerHTML = `<option value="mixed">Mixed (All Chapters)</option>` +
+      CHAPTERS.map(ch => `<option value="${ch.id}">${ch.icon} ${ch.title}</option>`).join('');
+    wsSel.dataset.ready = '1';
+  }
+}
+
+function updateQuickQuizBtnLabel() {
+  const btn = document.getElementById('homeQuickQuizBtn');
+  if (btn) btn.textContent = `🚀 Quick ${homeCount}-Q ${DIFF_LABELS[homeDiff] || homeDiff} Quiz`;
+}
+
+// ───────────────────── NAVIGATION & PROFILE ─────────────────────
+function switchView(view) {
+  if (view === 'quiz' && (!quiz.questions || quiz.questions.length === 0)) {
+    quiz = {
+      topic: 'mixed', diff: homeDiff,
+      questions: generateQuestionSet('mixed', homeDiff, homeCount),
+      idx: 0, score: 0, sessionStreak: 0, sessionBestStreak: 0, wrongQuestions: [], answered: false, isRetry: false
+    };
+    document.getElementById('quizCard').classList.remove('hidden');
+    document.getElementById('quizResultCard').classList.add('hidden');
+    document.getElementById('quizTopicBadge').textContent = '🎲 Mixed Quiz';
+    syncQuizDiffChips();
+    renderCurrentQuestion();
+  }
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  const el = document.getElementById(`view-${view}`);
+  if (el) el.classList.add('active');
+  window.scrollTo({ top: 0 });
+  if (view === 'home') refreshHeaderAndHome();
+  if (view === 'progress') renderProgress();
+  if (view === 'worksheet' && !document.getElementById('worksheetSheet').innerHTML.trim()) generateWorksheet();
+}
+
+function openLab(labName) {
+  switchView('learn');
+  switchLab(labName);
+}
+
+function switchLab(labName) {
+  document.querySelectorAll('.lab-tab').forEach(t => t.classList.toggle('active', t.dataset.lab === labName));
+  document.querySelectorAll('.lab-panel').forEach(p => p.classList.toggle('active', p.id === `lab-${labName}`));
+}
+
+function openWelcomeModal() {
+  document.getElementById('kidNameInput').value = state.kidName || DEFAULT_KID_NAME;
+  document.querySelectorAll('.avatar-btn').forEach(b => b.classList.toggle('selected', b.dataset.avatar === state.avatar));
+  document.getElementById('welcomeModal').classList.remove('hidden');
+  setTimeout(() => document.getElementById('kidNameInput').focus(), 40);
+}
+
+function refreshHeaderAndHome() {
+  const name = state.kidName || DEFAULT_KID_NAME;
+  document.getElementById('hdrKidName').textContent = name;
+  document.getElementById('hdrAvatar').textContent = state.avatar;
+  document.getElementById('heroAvatar').textContent = state.avatar;
+  document.getElementById('hdrStars').textContent = state.stars;
+  document.getElementById('hdrStreak').textContent = state.streak;
+  document.getElementById('heroGreeting').textContent = `Hi ${name}! Ready to discover Science? 🚀`;
+  document.getElementById('progHeading').textContent = `🏆 ${name}'s Science Badges & Progress`;
+  document.getElementById('soundToggleBtn').textContent = state.sound ? '🔊' : '🔇';
+  renderChapterCards();
+  updateQuickQuizBtnLabel();
+}
+
+// ───────────────────── LAB 1: FRICTION CAR RACE ─────────────────────
+const SURFACES = {
+  ice: { label: 'Smooth Ice', friction: 'Very LOW friction', factor: 0.96, note: 'Ice is super slippery — very little friction slows the car down, so it zooms FAR!' },
+  wood: { label: 'Wood Floor', friction: 'LOW–MEDIUM friction', factor: 0.72, note: 'Smooth wood gives gentle friction, so the car travels a nice medium distance.' },
+  grass: { label: 'Grass Field', friction: 'HIGH friction', factor: 0.44, note: 'Blades of grass rub against the wheels, creating high friction and slowing the car quickly!' },
+  sand: { label: 'Sandpaper', friction: 'VERY HIGH friction', factor: 0.24, note: 'Sandpaper is very rough — strong friction resists motion and stops the car fastest!' }
+};
+let curSurface = 'ice';
+
+function setSurface(s) {
+  curSurface = s;
+  document.querySelectorAll('#surfaceChips .chip').forEach(b => b.classList.toggle('active', b.dataset.surf === s));
+  const track = document.getElementById('trackSurface');
+  track.className = `track-surface surf-${s}`;
+  resetToyCar();
+}
+
+function resetToyCar() {
+  document.getElementById('toyCar').style.left = '16px';
+  document.getElementById('frictionResult').innerHTML = `Surface: <strong>${SURFACES[curSurface].label}</strong> (${SURFACES[curSurface].friction}). Click <strong>Push the Car!</strong>`;
+}
+
+function pushToyCar() {
+  const push = Number(document.getElementById('pushStrength').value);
+  const info = SURFACES[curSurface];
+  const distPct = Math.min(92, Math.max(8, Math.round(push * 10 * info.factor)));
+  const trackW = document.getElementById('trackSurface').clientWidth || 700;
+  const maxLeft = Math.max(40, trackW - 76);
+  const targetPx = Math.round(16 + (distPct / 100) * (maxLeft - 16));
+  const car = document.getElementById('toyCar');
+  car.style.left = '16px';
+  requestAnimationFrame(() => {
+    setTimeout(() => { car.style.left = `${targetPx}px`; }, 40);
+  });
+  document.getElementById('frictionResult').innerHTML =
+    `Distance: <strong>${distPct} cm</strong> on <strong>${info.label}</strong> (${info.friction}) with Push <strong>${push}/10</strong>!<br>${info.note}`;
+  playTone('ok');
+}
+
+// ───────────────────── LAB 2: FORCE TYPES EXPLORER ─────────────────────
+const FORCE_DEMOS = [
+  { id: 'muscular', icon: '💪', title: 'Muscular Force', desc: 'Used when our muscles push, pull, lift, or kick! Examples: kicking a football, lifting a school bag, cycling.', svg: '<div style="font-size:74px;">⚽💪</div>' },
+  { id: 'gravity', icon: '🍎', title: 'Gravitational Force', desc: 'Earth pulls every object downward toward its centre! Examples: falling apples, rain falling, jumping and landing back down.', svg: '<div style="font-size:74px;">🍎⬇️</div>' },
+  { id: 'friction', icon: '🛞', title: 'Frictional Force', desc: 'Acts between two touching surfaces to slow down motion! Rough surfaces = MORE friction; smooth surfaces = LESS friction.', svg: '<div style="font-size:74px;">🚲🛑</div>' },
+  { id: 'magnet', icon: '🧲', title: 'Magnetic Force', desc: 'Acts WITHOUT touching! Magnets pull iron & steel. Unlike poles (N–S) attract; like poles (N–N / S–S) repel!', svg: '<div style="font-size:74px;">🧲📎</div>' },
+  { id: 'elastic', icon: '🏹', title: 'Elastic Force', desc: 'Stretched or squeezed objects snap back to their shape! Examples: rubber band, trampoline, bow & arrow, springs.', svg: '<div style="font-size:74px;">🏹🎯</div>' },
+  { id: 'buoyant', icon: '🚢', title: 'Buoyant Force', desc: 'The upward push of water that helps objects float! Examples: wooden boats, giant ships, rubber ducks floating in a tub.', svg: '<div style="font-size:74px;">🚢🌊</div>' }
+];
+
+function buildForceExplorer() {
+  document.getElementById('forceExplorerGrid').innerHTML = FORCE_DEMOS.map((f, i) =>
+    `<button type="button" class="fexp-btn ${i === 0 ? 'active' : ''}" onclick="showForceDemo('${f.id}', this)">${f.icon} ${f.title}</button>`
+  ).join('');
+  showForceDemo(FORCE_DEMOS[0].id);
+}
+
+function showForceDemo(id, btn) {
+  if (btn) {
+    document.querySelectorAll('.fexp-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  const f = FORCE_DEMOS.find(x => x.id === id) || FORCE_DEMOS[0];
+  document.getElementById('forceDemoSvg').innerHTML = f.svg;
+  document.getElementById('forceDemoText').innerHTML = `<h4>${f.icon} ${f.title}</h4><p>${f.desc}</p>`;
+}
+
+// ───────────────────── LAB 3: ENERGY TRANSFORMER ─────────────────────
+const ENERGY_CHAINS = {
+  sun: {
+    renew: '🌱 RENEWABLE (Clean & Never Runs Out!)',
+    steps: [
+      { ico: '☀️', name: 'Sunlight', type: 'Solar Energy' },
+      { ico: '🔲', name: 'Solar Panel', type: 'Electrical Energy' },
+      { ico: '💡', name: 'Glowing Bulb', type: 'Light + Heat Energy' }
+    ]
+  },
+  wind: {
+    renew: '🌱 RENEWABLE (Clean & Never Runs Out!)',
+    steps: [
+      { ico: '💨', name: 'Moving Air', type: 'Wind Energy' },
+      { ico: '🌬️', name: 'Wind Turbine', type: 'Mechanical Energy' },
+      { ico: '🏠', name: 'Home Lights', type: 'Electrical Energy' }
+    ]
+  },
+  water: {
+    renew: '🌱 RENEWABLE (Clean & Never Runs Out!)',
+    steps: [
+      { ico: '🌊', name: 'Flowing River', type: 'Hydro / Water Energy' },
+      { ico: '⚙️', name: 'Dam Turbine', type: 'Mechanical Energy' },
+      { ico: '⚡', name: 'Power Grid', type: 'Electrical Energy' }
+    ]
+  },
+  food: {
+    renew: '🥗 Living Fuel (Energy for Humans & Animals!)',
+    steps: [
+      { ico: '🍎', name: 'Healthy Food', type: 'Chemical Energy' },
+      { ico: '💪', name: 'Body Muscles', type: 'Muscular Force' },
+      { ico: '🚴', name: 'Riding a Cycle', type: 'Mechanical Energy' }
+    ]
+  },
+  battery: {
+    renew: '🔋 Portable Stored Energy (Rechargeable batteries save waste!)',
+    steps: [
+      { ico: '🔋', name: 'Torch Battery', type: 'Chemical Energy' },
+      { ico: '〰️', name: 'Wires & Switch', type: 'Electrical Energy' },
+      { ico: '🔦', name: 'Torch Beam', type: 'Light (+ Heat) Energy' }
+    ]
+  },
+  fuel: {
+    renew: '⚠️ NON-RENEWABLE (Limited! Use carefully to prevent pollution)',
+    steps: [
+      { ico: '⛽', name: 'Coal / Petrol', type: 'Chemical Energy' },
+      { ico: '🔥', name: 'Engine / Burning', type: 'Heat Energy' },
+      { ico: '🚗', name: 'Moving Vehicle', type: 'Mechanical Energy' }
+    ]
+  }
+};
+
+function selectEnergyChain(key) {
+  document.querySelectorAll('#energySourceChips .chip').forEach(b => b.classList.toggle('active', b.dataset.esrc === key));
+  const data = ENERGY_CHAINS[key];
+  document.getElementById('energyChainStage').innerHTML = data.steps.map((st, i) => `
+    <div class="chain-node"><span>${st.ico}</span><strong>${st.name}</strong><small>${st.type}</small></div>
+    ${i < data.steps.length - 1 ? '<span class="chain-arrow">➜</span>' : ''}
+  `).join('');
+  document.getElementById('energyRenewBanner').innerHTML = `<strong>${data.renew}</strong> &mdash; Energy never disappears, it only <strong>changes form</strong>!`;
+}
+
+// ───────────────────── QUIZ FLOW ─────────────────────
+function syncQuizDiffChips() {
+  document.querySelectorAll('#quizDiffSwitcher .qdiff-chip').forEach(b => b.classList.toggle('active', b.dataset.qdiff === quiz.diff));
+}
+
+function switchQuizDiff(newDiff) {
+  homeDiff = newDiff;
+  document.querySelectorAll('#homeDiffChips .chip').forEach(x => x.classList.toggle('active', x.dataset.diff === newDiff));
+  updateQuickQuizBtnLabel();
+  const topic = quiz.isRetry ? 'mixed' : (quiz.topic || 'mixed');
+  startQuiz(topic, newDiff, homeCount);
+}
+
+function launchChapter(chapterId) {
+  startQuiz(chapterId, homeDiff, homeCount);
+}
+
+function startQuiz(topic, diff, count) {
+  quiz = {
+    topic, diff,
+    questions: generateQuestionSet(topic, diff, count),
+    idx: 0, score: 0, sessionStreak: 0, sessionBestStreak: 0, wrongQuestions: [], answered: false, isRetry: false
+  };
+  showQuizScreen();
+}
+
+function startMistakeRetry() {
+  if (!state.missedBank || !state.missedBank.length) {
+    alert('Awesome! You have no mistakes waiting to retry.');
+    return;
+  }
+  quiz = {
+    topic: 'Retry Mistakes', diff: homeDiff,
+    questions: shuffle(state.missedBank).slice(0, 15),
+    idx: 0, score: 0, sessionStreak: 0, sessionBestStreak: 0, wrongQuestions: [], answered: false, isRetry: true
+  };
+  showQuizScreen();
+}
+
+function retrySessionMistakes() {
+  if (!quiz.wrongQuestions.length) return;
+  quiz = {
+    topic: 'Retry Mistakes', diff: quiz.diff,
+    questions: [...quiz.wrongQuestions],
+    idx: 0, score: 0, sessionStreak: 0, sessionBestStreak: 0, wrongQuestions: [], answered: false, isRetry: true
+  };
+  showQuizScreen();
+}
+
+function playAgainSameSettings() {
+  startQuiz(quiz.isRetry ? 'mixed' : quiz.topic, quiz.diff, homeCount);
+}
+
+function showQuizScreen() {
+  switchView('quiz');
+  document.getElementById('quizCard').classList.remove('hidden');
+  document.getElementById('quizResultCard').classList.add('hidden');
+  const ch = getChapterById(quiz.topic);
+  document.getElementById('quizTopicBadge').textContent = ch ? `${ch.icon} ${ch.title}` : (quiz.topic === 'mixed' ? '🎲 Mixed Quiz' : quiz.topic);
+  syncQuizDiffChips();
+  renderCurrentQuestion();
+}
+
+function renderCurrentQuestion() {
+  const q = quiz.questions[quiz.idx];
+  const total = quiz.questions.length;
+  quiz.answered = false;
+
+  document.getElementById('quizCounter').textContent = `Q ${quiz.idx + 1} / ${total}`;
+  document.getElementById('quizScore').textContent = quiz.score;
+  document.getElementById('quizProgFill').style.width = `${(quiz.idx / total) * 100}%`;
+  document.getElementById('qTypeTag').textContent = `${q.topicTitle || 'EVS'} • ${q.format === 'mcq' ? (q.options.length === 2 ? 'True or False' : 'Multiple Choice') : 'Fill in the Blank'}`;
+  document.getElementById('qPrompt').innerHTML = q.prompt;
+  document.getElementById('qVisual').innerHTML = q.svg || '';
+  document.getElementById('qFeedback').classList.add('hidden');
+
+  const mcqWrap = document.getElementById('qMcqWrap');
+  const inpForm = document.getElementById('qInputForm');
+
+  if (q.format === 'mcq' && q.options && q.options.length) {
+    mcqWrap.classList.remove('hidden');
+    inpForm.classList.add('hidden');
+    const letters = ['A', 'B', 'C', 'D'];
+    mcqWrap.innerHTML = q.options.map((opt, i) => `
+      <button type="button" class="mcq-opt" data-opt="${String(opt).replace(/"/g, '&quot;')}" onclick="submitMcqAnswer(this)">
+        <span class="opt-letter">${letters[i]}</span><span>${opt}</span>
+      </button>`).join('');
+  } else {
+    mcqWrap.classList.add('hidden');
+    inpForm.classList.remove('hidden');
+    const inp = document.getElementById('qBlankInput');
+    inp.value = '';
+    inp.disabled = false;
+    document.getElementById('qCheckBtn').disabled = false;
+    setTimeout(() => inp.focus(), 40);
+  }
+}
+
+function submitMcqAnswer(btn) {
+  if (quiz.answered) return;
+  const q = quiz.questions[quiz.idx];
+  const ok = answersMatch(btn.dataset.opt, q);
+  document.querySelectorAll('.mcq-opt').forEach(b => {
+    b.disabled = true;
+    if (answersMatch(b.dataset.opt, q)) b.classList.add('correct');
+    else if (b === btn && !ok) b.classList.add('wrong');
+  });
+  finalizeQuestion(ok);
+}
+
+function submitBlankAnswer(e) {
+  e.preventDefault();
+  if (quiz.answered) return;
+  const inp = document.getElementById('qBlankInput');
+  const val = inp.value.trim();
+  if (!val) { inp.focus(); return; }
+  inp.disabled = true;
+  document.getElementById('qCheckBtn').disabled = true;
+  finalizeQuestion(answersMatch(val, quiz.questions[quiz.idx]));
+}
+
+function finalizeQuestion(isCorrect) {
+  quiz.answered = true;
+  const q = quiz.questions[quiz.idx];
+  const name = state.kidName || DEFAULT_KID_NAME;
+
+  state.totalAnswered++;
+  if (!state.topics[q.topic]) state.topics[q.topic] = { answered: 0, correct: 0 };
+  state.topics[q.topic].answered++;
+
+  if (isCorrect) {
+    quiz.score++;
+    quiz.sessionStreak++;
+    quiz.sessionBestStreak = Math.max(quiz.sessionBestStreak, quiz.sessionStreak);
+    state.totalCorrect++;
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    state.stars += quiz.sessionStreak >= 3 ? 2 : 1;
+    state.topics[q.topic].correct++;
+    state.missedBank = (state.missedBank || []).filter(m => m.prompt !== q.prompt);
+    playTone(quiz.sessionStreak >= 3 ? 'fanfare' : 'ok');
+    if (quiz.sessionStreak >= 3) launchConfetti(35);
+  } else {
+    quiz.sessionStreak = 0;
+    state.streak = 0;
+    quiz.wrongQuestions.push(q);
+    if (!state.missedBank.some(m => m.prompt === q.prompt)) {
+      state.missedBank.unshift(q);
+      if (state.missedBank.length > 30) state.missedBank.pop();
+    }
+    playTone('no');
+  }
+
+  saveState();
+  refreshHeaderAndHome();
+  document.getElementById('quizScore').textContent = quiz.score;
+
+  // Reveal hint & explanation ONLY after answering!
+  const fb = document.getElementById('qFeedback');
+  fb.className = `feedback-box ${isCorrect ? 'ok' : 'no'}`;
+  fb.classList.remove('hidden');
+  document.getElementById('fbHead').innerHTML = isCorrect
+    ? pick([`🎉 Spot on, ${name}!`, `⭐ Brilliant, ${name}!`, `🚀 Science Star!`]) + (quiz.sessionStreak >= 3 ? ` (${quiz.sessionStreak} streak! +2 ⭐)` : '')
+    : `💪 Good try, ${name}! Answer: <strong>${q.answer}</strong>`;
+  document.getElementById('fbHint').innerHTML = `💡 <strong>Key Concept:</strong> ${q.hint}`;
+  document.getElementById('fbSteps').innerHTML = `<strong>Why?</strong><br>${q.steps}`;
+  document.getElementById('qNextBtn').textContent = quiz.idx === quiz.questions.length - 1 ? 'See My Result 🏆' : 'Next Question ➡';
+}
+
+function jumpToRelevantLab() {
+  const q = quiz.questions[quiz.idx];
+  openLab((q && q.labTarget) || 'friction');
+}
+
+function nextQuestion() {
+  if (quiz.idx < quiz.questions.length - 1) {
+    quiz.idx++;
+    renderCurrentQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+function finishQuiz() {
+  document.getElementById('quizCard').classList.add('hidden');
+  document.getElementById('quizResultCard').classList.remove('hidden');
+  document.getElementById('quizProgFill').style.width = '100%';
+
+  const total = quiz.questions.length;
+  const pct = Math.round((quiz.score / total) * 100);
+  const name = state.kidName || DEFAULT_KID_NAME;
+
+  state.history.unshift({
+    date: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }),
+    name,
+    topic: quiz.topic,
+    diff: DIFF_LABELS[quiz.diff] || quiz.diff,
+    score: `${quiz.score}/${total}`,
+    pct
+  });
+  if (state.history.length > 25) state.history.pop();
+  saveState();
+
+  document.getElementById('resEmoji').textContent = pct >= 90 ? '🏆' : pct >= 70 ? '🌟' : pct >= 50 ? '👍' : '💪';
+  document.getElementById('resTitle').textContent = pct >= 80 ? `Super Scientist ${name}!` : pct >= 50 ? `Well done, ${name}!` : `Keep exploring, ${name}!`;
+  document.getElementById('resScore').textContent = quiz.score;
+  document.getElementById('resTotal').textContent = total;
+  document.getElementById('resStars').textContent = quiz.score;
+  document.getElementById('resPct').textContent = pct;
+  document.getElementById('resStreak').textContent = quiz.sessionBestStreak;
+  document.getElementById('resMsg').textContent = pct === 100
+    ? 'Perfect score! Ready for the next difficulty level!'
+    : quiz.wrongQuestions.length
+      ? `Tap "Retry Wrong Answers" to master the ${quiz.wrongQuestions.length} tricky question(s).`
+      : 'Awesome effort on this quiz!';
+
+  document.getElementById('resRetryWrongBtn').classList.toggle('hidden', quiz.wrongQuestions.length === 0);
+  if (pct >= 80) { playTone('fanfare'); launchConfetti(80); }
+}
+
+// ───────────────────── INTERACTIVE SUBMIT-TO-REVEAL WORKSHEET ─────────────────────
+let currentWsQuestions = [];
+let wsSubmitted = false;
+
+function generateWorksheet() {
+  const topic = document.getElementById('wsTopic').value || 'mixed';
+  const diff = document.getElementById('wsDiff').value || 'easy';
+  const count = Number(document.getElementById('wsCount').value) || 10;
+  currentWsQuestions = generateQuestionSet(topic, diff, count);
+  wsSubmitted = false;
+  const today = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+  const ch = getChapterById(topic);
+  const title = ch ? ch.title : 'Mixed Chapters (Force & Energy)';
+
+  const itemsHtml = currentWsQuestions.map((q, i) => `
+    <div class="ws-q" id="wsQ${i}">
+      <div class="ws-q-row">
+        <div class="ws-q-txt">${i + 1}. ${q.prompt}</div>
+        <div class="ws-ans-wrap">
+          ${q.format === 'mcq' && q.options.length
+            ? `<select class="ws-input" id="wsInp${i}"><option value="">Choose…</option>${q.options.map(o => `<option value="${String(o).replace(/"/g, '&quot;')}">${o}</option>`).join('')}</select>`
+            : `<input type="text" class="ws-input" id="wsInp${i}" placeholder="Type answer..." autocomplete="off" />`}
+          <span class="ws-mark" id="wsMark${i}"></span>
+        </div>
+      </div>
+      ${q.svg ? `<div style="margin-top:6px;">${q.svg}</div>` : ''}
+      <div class="ws-fb hidden" id="wsFb${i}"></div>
+    </div>`).join('');
+
+  const keyHtml = currentWsQuestions.map((q, i) => `<div><strong>${i + 1}.</strong> ${q.answer} <span style="color:#64748b;">(${q.hint})</span></div>`).join('');
+
+  document.getElementById('worksheetSheet').innerHTML = `
+    <div class="ws-head">
+      <h2>🔬 Class 4 Science / EVS Worksheet — ${title}</h2>
+      <div class="ws-meta-line">
+        <span>Name: <u>&nbsp;${state.kidName || DEFAULT_KID_NAME}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u></span>
+        <span>Level: ${(DIFF_LABELS[diff] || diff).toUpperCase()}</span>
+        <span>Date: ${today}</span>
+        <span>Score: <strong id="wsScoreVal">_____</strong> / ${count}</span>
+      </div>
+    </div>
+    <div id="wsResultBanner" class="ws-result-banner hidden no-print"></div>
+    ${itemsHtml}
+    <div class="ws-submit-bar no-print" id="wsSubmitBar">
+      <button type="button" class="btn btn-primary btn-lg" onclick="submitWorksheet()">✅ Submit Worksheet &amp; Show Answers</button>
+    </div>
+    <div class="ws-key hidden" id="wsKeySection">
+      <h3>✅ Answer Key &amp; Key Concepts</h3>
+      <div class="ws-key-grid">${keyHtml}</div>
+    </div>`;
+}
+
+function submitWorksheet() {
+  if (wsSubmitted || !currentWsQuestions.length) return;
+  wsSubmitted = true;
+  let score = 0;
+
+  currentWsQuestions.forEach((q, i) => {
+    const inp = document.getElementById(`wsInp${i}`);
+    const mark = document.getElementById(`wsMark${i}`);
+    const fb = document.getElementById(`wsFb${i}`);
+    const box = document.getElementById(`wsQ${i}`);
+    const ok = answersMatch(inp ? inp.value : '', q);
+    if (inp) inp.disabled = true;
+    if (ok) {
+      score++;
+      box.classList.add('ws-correct');
+      mark.textContent = '✅';
+      fb.innerHTML = `<strong>✅ Correct!</strong> 💡 ${q.hint}`;
+    } else {
+      box.classList.add('ws-wrong');
+      mark.textContent = '❌';
+      fb.innerHTML = `<strong>Answer: ${q.answer}</strong> &bull; 💡 ${q.hint}<br>${q.steps}`;
+    }
+    fb.classList.remove('hidden');
+  });
+
+  const total = currentWsQuestions.length;
+  const pct = Math.round((score / total) * 100);
+  document.getElementById('wsScoreVal').textContent = score;
+  const banner = document.getElementById('wsResultBanner');
+  banner.innerHTML = `🎉 ${pct >= 80 ? `Great work, ${state.kidName}!` : `Worksheet checked, ${state.kidName}!`} &nbsp;|&nbsp; Score: <strong>${score}/${total} (${pct}%)</strong> &nbsp;|&nbsp; Hints &amp; Answer Key unlocked below!`;
+  banner.classList.remove('hidden');
+  document.getElementById('wsSubmitBar').classList.add('hidden');
+  document.getElementById('wsKeySection').classList.remove('hidden');
+
+  if (pct >= 80) { playTone('fanfare'); launchConfetti(60); }
+  else { playTone('ok'); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ───────────────────── PROGRESS & BADGES ─────────────────────
+function renderProgress() {
+  document.getElementById('prStars').textContent = state.stars;
+  document.getElementById('prAnswered').textContent = state.totalAnswered;
+  const acc = state.totalAnswered ? Math.round((state.totalCorrect / state.totalAnswered) * 100) : 0;
+  document.getElementById('prAcc').textContent = `${acc}%`;
+  document.getElementById('prBestStreak').textContent = state.bestStreak;
+
+  document.getElementById('topicMasteryBars').innerHTML = CHAPTERS.map(ch => {
+    const info = state.topics[ch.id] || { answered: 0, correct: 0 };
+    const p = info.answered ? Math.round((info.correct / info.answered) * 100) : 0;
+    return `<div class="m-row">
+      <span>${ch.icon} ${ch.title}</span>
+      <div class="m-track"><div class="m-fill" style="width:${p}%; background:${ch.color};"></div></div>
+      <span>${p}% (${info.correct}/${info.answered})</span>
+    </div>`;
+  }).join('');
+
+  const badges = [
+    { ico: '⭐', title: 'First Discovery', desc: 'Answer 1 question right', ok: state.totalCorrect >= 1 },
+    { ico: '🧲', title: 'Force Master', desc: '5+ Force questions right', ok: (state.topics.force?.correct || 0) >= 5 },
+    { ico: '⚡', title: 'Energy Spark', desc: '5+ Energy questions right', ok: (state.topics.energy?.correct || 0) >= 5 },
+    { ico: '🔥', title: 'Streak Explorer', desc: '5 right in a row', ok: state.bestStreak >= 5 },
+    { ico: '🧪', title: 'Lab Genius', desc: '25+ questions solved', ok: state.totalAnswered >= 25 },
+    { ico: '🏆', title: 'Science Champion', desc: '50+ questions solved', ok: state.totalAnswered >= 50 }
+  ];
+  document.getElementById('badgesGrid').innerHTML = badges.map(b => `
+    <div class="badge-item ${b.ok ? 'unlocked' : ''}">
+      <div class="b-ico">${b.ico}</div><strong>${b.title}</strong><small>${b.ok ? 'Unlocked! 🎉' : b.desc}</small>
+    </div>`).join('');
+
+  const tb = document.getElementById('histTableBody');
+  tb.innerHTML = state.history.length
+    ? state.history.map(h => `<tr><td>${h.date}</td><td>${h.name}</td><td>${h.topic}</td><td>${h.diff}</td><td><strong>${h.score}</strong></td><td>${h.pct}%</td></tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center; color:#64748b; padding:18px;">No quizzes played yet — start exploring!</td></tr>`;
+}
+
+function clearProgressConfirm() {
+  if (!confirm('Reset all saved stars, badges, and quiz history?')) return;
+  const keepName = state.kidName;
+  const keepAvatar = state.avatar;
+  state = { ...defaultState(), profileSet: true, kidName: keepName, avatar: keepAvatar };
+  saveState();
+  refreshHeaderAndHome();
+  renderProgress();
+}
+
+// ───────────────────── INIT ─────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('#homeDiffChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#homeDiffChips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      homeDiff = c.dataset.diff;
+      updateQuickQuizBtnLabel();
+    });
+  });
+  document.querySelectorAll('#homeCountChips .chip').forEach(c => {
+    c.addEventListener('click', () => {
+      document.querySelectorAll('#homeCountChips .chip').forEach(x => x.classList.remove('active'));
+      c.classList.add('active');
+      homeCount = Number(c.dataset.count);
+      updateQuickQuizBtnLabel();
+    });
+  });
+
+  let selectedAvatar = state.avatar || '🦁';
+  document.querySelectorAll('.avatar-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.avatar-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedAvatar = btn.dataset.avatar;
+    });
+  });
+  document.getElementById('saveKidBtn').addEventListener('click', () => {
+    state.kidName = document.getElementById('kidNameInput').value.trim() || DEFAULT_KID_NAME;
+    state.avatar = selectedAvatar;
+    state.profileSet = true;
+    saveState();
+    document.getElementById('welcomeModal').classList.add('hidden');
+    refreshHeaderAndHome();
+    playTone('fanfare');
+    launchConfetti(40);
+  });
+
+  buildForceExplorer();
+  selectEnergyChain('sun');
+  refreshHeaderAndHome();
+  if (!state.profileSet) openWelcomeModal();
+});
