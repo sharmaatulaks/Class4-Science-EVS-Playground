@@ -371,7 +371,7 @@ const ENERGY_CHAINS = {
     ]
   },
   food: {
-    renew: '🥗 Living Fuel (Energy for Humans & Animals!)',
+    renew: '🌱 RENEWABLE Living Fuel (Grows again from plants & animals!)',
     steps: [
       { ico: '🍎', name: 'Healthy Food', type: 'Chemical Energy' },
       { ico: '💪', name: 'Body Muscles', type: 'Muscular Force' },
@@ -379,7 +379,7 @@ const ENERGY_CHAINS = {
     ]
   },
   battery: {
-    renew: '🔋 Portable Stored Energy (Rechargeable batteries save waste!)',
+    renew: '⚠️ NON-RENEWABLE (Single-use batteries run out — rechargeable batteries help save resources!)',
     steps: [
       { ico: '🔋', name: 'Torch Battery', type: 'Chemical Energy' },
       { ico: '〰️', name: 'Wires & Switch', type: 'Electrical Energy' },
@@ -387,11 +387,27 @@ const ENERGY_CHAINS = {
     ]
   },
   fuel: {
-    renew: '⚠️ NON-RENEWABLE (Limited! Use carefully to prevent pollution)',
+    renew: '⚠️ NON-RENEWABLE Fossil Fuel (Limited underground — creates smoke & pollution!)',
     steps: [
-      { ico: '⛽', name: 'Coal / Petrol', type: 'Chemical Energy' },
-      { ico: '🔥', name: 'Engine / Burning', type: 'Heat Energy' },
+      { ico: '⛽', name: 'Petrol / Diesel', type: 'Chemical Energy' },
+      { ico: '🔥', name: 'Engine Burn', type: 'Heat Energy' },
       { ico: '🚗', name: 'Moving Vehicle', type: 'Mechanical Energy' }
+    ]
+  },
+  coal: {
+    renew: '⚠️ NON-RENEWABLE Fossil Fuel (Takes millions of years to form — use less!)',
+    steps: [
+      { ico: '🪨', name: 'Coal', type: 'Chemical Energy' },
+      { ico: '🔥', name: 'Power Plant Furnace', type: 'Heat Energy' },
+      { ico: '💡', name: 'Home Electricity', type: 'Electrical Energy' }
+    ]
+  },
+  gas: {
+    renew: '⚠️ NON-RENEWABLE Fossil Fuel (Limited — turn off stove knobs after cooking!)',
+    steps: [
+      { ico: '🔥', name: 'LPG / Natural Gas', type: 'Chemical Energy' },
+      { ico: '🍳', name: 'Gas Stove Flame', type: 'Heat + Light Energy' },
+      { ico: '🍲', name: 'Cooked Meal', type: 'Thermal Transfer' }
     ]
   }
 };

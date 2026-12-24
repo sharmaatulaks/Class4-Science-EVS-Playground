@@ -191,16 +191,31 @@
       <!-- LAB 3: ENERGY TRANSFORMER -->
       <div id="lab-energy" class="lab-panel">
         <div class="card lab-card">
-          <h3>⚡ Energy Chain Builder (How Energy Changes Form!)</h3>
-          <p class="muted">Tap any energy source to watch how it transforms into useful work, light, heat, or sound!</p>
-          <div class="chip-row" id="energySourceChips" style="margin:12px 0;">
-            <button type="button" class="chip active" data-esrc="sun" onclick="selectEnergyChain('sun')">☀️ Sun (Solar)</button>
-            <button type="button" class="chip" data-esrc="wind" onclick="selectEnergyChain('wind')">💨 Wind</button>
-            <button type="button" class="chip" data-esrc="water" onclick="selectEnergyChain('water')">💧 Flowing Water</button>
-            <button type="button" class="chip" data-esrc="food" onclick="selectEnergyChain('food')">🍎 Food (Chemical)</button>
-            <button type="button" class="chip" data-esrc="battery" onclick="selectEnergyChain('battery')">🔋 Battery</button>
-            <button type="button" class="chip" data-esrc="fuel" onclick="selectEnergyChain('fuel')">⛽ Fuel (Coal/Petrol)</button>
+          <h3>⚡ Energy Chain Builder — Renewable vs. Non-Renewable</h3>
+          <p class="muted">Tap any energy source below to watch how it changes form and see whether it is <strong>Renewable</strong> or <strong>Non-Renewable</strong>!</p>
+
+          <div class="energy-cat-grid" id="energySourceChips">
+            <div class="ecat-box ecat-renew">
+              <div class="ecat-title">🌱 Renewable Energy (Clean &amp; Never Runs Out)</div>
+              <div class="chip-row">
+                <button type="button" class="chip chip-renew active" data-esrc="sun" onclick="selectEnergyChain('sun')">☀️ Sun (Solar)</button>
+                <button type="button" class="chip chip-renew" data-esrc="wind" onclick="selectEnergyChain('wind')">💨 Wind</button>
+                <button type="button" class="chip chip-renew" data-esrc="water" onclick="selectEnergyChain('water')">💧 Flowing Water</button>
+                <button type="button" class="chip chip-renew" data-esrc="food" onclick="selectEnergyChain('food')">🍎 Food / Plants</button>
+              </div>
+            </div>
+
+            <div class="ecat-box ecat-nonrenew">
+              <div class="ecat-title">⚠️ Non-Renewable Energy (Limited — Save It!)</div>
+              <div class="chip-row">
+                <button type="button" class="chip chip-nonrenew" data-esrc="fuel" onclick="selectEnergyChain('fuel')">⛽ Petrol / Diesel</button>
+                <button type="button" class="chip chip-nonrenew" data-esrc="coal" onclick="selectEnergyChain('coal')">🪨 Coal</button>
+                <button type="button" class="chip chip-nonrenew" data-esrc="gas" onclick="selectEnergyChain('gas')">🔥 Natural Gas (LPG)</button>
+                <button type="button" class="chip chip-nonrenew" data-esrc="battery" onclick="selectEnergyChain('battery')">🔋 Single-Use Battery</button>
+              </div>
+            </div>
           </div>
+
           <div id="energyChainStage" class="chain-stage"></div>
           <div id="energyRenewBanner" class="rule-banner"></div>
         </div>

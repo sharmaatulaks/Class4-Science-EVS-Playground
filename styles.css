@@ -204,6 +204,16 @@ h1, h2, h3, h4, .brand-title, .btn, .nav-tab, .lab-tab { font-family: 'Fredoka',
 .demo-text p { margin: 0; font-size: 15px; line-height: 1.6; }
 
 /* Energy Chain */
+.energy-cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+.ecat-box { border-radius: 16px; padding: 14px; border: 2px solid #cbd5e1; }
+.ecat-renew { background: #ecfdf5; border-color: #6ee7b7; }
+.ecat-nonrenew { background: #fff7ed; border-color: #fdba74; }
+.ecat-title { font-family: 'Fredoka', sans-serif; font-size: 14.5px; font-weight: 700; margin-bottom: 10px; }
+.ecat-renew .ecat-title { color: #065f46; }
+.ecat-nonrenew .ecat-title { color: #9a3412; }
+.chip-renew.active { background: #059669; border-color: #059669; color: #fff; }
+.chip-nonrenew.active { background: #ea580c; border-color: #ea580c; color: #fff; }
+@media (max-width: 780px) { .energy-cat-grid { grid-template-columns: 1fr; } }
 .chain-stage {
   display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
   background: linear-gradient(135deg, #fffbeb, #ecfdf5); border: 2px dashed #f59e0b;
