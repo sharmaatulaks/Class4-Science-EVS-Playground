@@ -461,6 +461,7 @@ function showForceDemo(id, btn) {
   if (f.id === 'muscular') setMuscularMode(curMuscMode);
   if (f.id === 'gravity') setGravityMode(curGravMode);
   if (f.id === 'friction') updateCycleFriction();
+  if (f.id === 'elastic') updateBowPreview();
 }
 
 // ── FUNNY CARTOON SOUNDS (Web Audio) ──
@@ -501,49 +502,216 @@ function playFunnySound(kind) {
   } catch (_) {}
 }
 
-// ── 1. MUSCULAR FORCE: PULL, PUSH TRUCK & PULLEY ──
+// ── 1. MUSCULAR FORCE: PULL (TIED ROPE), PUSH TRUCK (FLUSH BEHIND) & PULLEY (FULL ROPE) ──
 let curMuscMode = 'pull';
+let muscAnimFrame = null;
+
 function setMuscularMode(mode) {
   curMuscMode = mode;
+  if (muscAnimFrame) { cancelAnimationFrame(muscAnimFrame); muscAnimFrame = null; }
   document.querySelectorAll('[data-musc]').forEach(b => b.classList.toggle('active', b.dataset.musc === mode));
   const sc = document.getElementById('muscularScene');
+
   if (mode === 'pull') {
-    sc.innerHTML = `<div class="anim-label">Pulling Heavy Weight Toward You!</div>
-      <div class="anim-actor" id="mPerson" style="left:16%; bottom:26px;">🧍</div>
-      <div class="anim-actor" id="mRope" style="left:29%; bottom:42px; font-size:26px;">━━━━</div>
-      <div class="anim-actor" id="mObj" style="left:58%; bottom:24px;">🏋️</div>`;
-    document.getElementById('muscularCap').innerHTML = 'Person uses arm &amp; leg muscles to <strong>PULL</strong> the heavy weight closer!';
+    sc.innerHTML = `<div class="anim-label">Pulling Heavy Weight With a Rope!</div>
+      <svg viewBox="0 0 640 165" class="scene-svg" aria-label="Person pulling heavy crate with rope">
+        <rect x="0" y="128" width="640" height="37" fill="#bbf7d0"/>
+        <line x1="0" y1="128" x2="640" y2="128" stroke="#22c55e" stroke-width="3"/>
+        <!-- Ground guide arrow -->
+        <text x="315" y="150" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">← PULL FORCE →</text>
+        <!-- Rope tied from hands (x=162) right into knot on crate -->
+        <line id="pullRope" x1="162" y1="93" x2="430" y2="98" stroke="#92400e" stroke-width="4.5" stroke-linecap="round"/>
+        <line id="pullRopeHi" x1="162" y1="93" x2="430" y2="98" stroke="#d97706" stroke-width="1.6" stroke-dasharray="6 5" stroke-linecap="round"/>
+        <!-- Heavy wooden crate weight tied with rope -->
+        <g id="pullCrate" transform="translate(430, 68)">
+          <rect x="0" y="0" width="84" height="60" rx="6" fill="#d97706" stroke="#78350f" stroke-width="3"/>
+          <line x1="0" y1="20" x2="84" y2="20" stroke="#92400e" stroke-width="2"/>
+          <line x1="0" y1="40" x2="84" y2="40" stroke="#92400e" stroke-width="2"/>
+          <!-- Rope wrapped around crate & knot -->
+          <rect x="2" y="25" width="80" height="10" rx="3" fill="none" stroke="#92400e" stroke-width="4"/>
+          <circle cx="0" cy="30" r="6" fill="#b45309" stroke="#78350f" stroke-width="2"/>
+          <text x="42" y="34" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#fff">50 kg</text>
+          <!-- Motion dust (hidden initially) -->
+          <g id="pullDust" opacity="0">
+            <circle cx="94" cy="54" r="5" fill="#cbd5e1"/><circle cx="106" cy="49" r="7" fill="#e2e8f0"/>
+          </g>
+        </g>
+        <!-- Person leaning back pulling the rope -->
+        <g id="pullPerson">
+          <line x1="126" y1="99" x2="106" y2="128" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <line x1="132" y1="99" x2="146" y2="128" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M126 99 L114 68 L131 64 L138 97 Z" fill="#0284c7"/>
+          <circle cx="118" cy="52" r="13" fill="#fdba74" stroke="#92400e" stroke-width="1.5"/>
+          <path d="M105 49 Q118 35 131 49 Z" fill="#1e293b"/>
+          <circle cx="124" cy="51" r="1.8" fill="#1e293b"/>
+          <!-- Arms holding rope tightly -->
+          <line x1="124" y1="74" x2="162" y2="93" stroke="#fdba74" stroke-width="5.5" stroke-linecap="round"/>
+          <line x1="131" y1="78" x2="155" y2="93" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="162" cy="93" r="4" fill="#fdba74" stroke="#92400e" stroke-width="1.2"/>
+        </g>
+      </svg>`;
+    document.getElementById('muscularCap').innerHTML = 'Rope is tied to the heavy <strong>50 kg weight</strong> — tap <strong>Apply Muscular Force!</strong> to pull it closer!';
   } else if (mode === 'push') {
-    sc.innerHTML = `<div class="anim-label">Pushing Heavy Truck Forward!</div>
-      <div class="anim-actor" id="mPerson" style="left:14%; bottom:26px;">🧍</div>
-      <div class="anim-actor" id="mObj" style="left:27%; bottom:20px; font-size:66px; transform:scaleX(-1);">🚚</div>`;
-    document.getElementById('muscularCap').innerHTML = 'Person applies <strong>PUSH</strong> muscular force to roll the heavy truck forward!';
+    sc.innerHTML = `<div class="anim-label">Pushing Heavy Truck From Right Behind!</div>
+      <svg viewBox="0 0 640 165" class="scene-svg" aria-label="Person directly behind heavy truck pushing it">
+        <rect x="0" y="128" width="640" height="37" fill="#cbd5e1"/>
+        <line x1="0" y1="128" x2="640" y2="128" stroke="#64748b" stroke-width="3"/>
+        <line x1="0" y1="146" x2="640" y2="146" stroke="#f8fafc" stroke-width="3" stroke-dasharray="18 16"/>
+        <!-- Combined unit: Person palms pressed RIGHT AGAINST rear edge of truck! -->
+        <g id="pushUnit" transform="translate(80, 0)">
+          <!-- Effort lines behind person -->
+          <g id="pushLines" opacity="0" stroke="#0284c7" stroke-width="2.5" stroke-linecap="round">
+            <line x1="4" y1="72" x2="20" y2="72"/><line x1="0" y1="86" x2="18" y2="86"/><line x1="8" y1="100" x2="22" y2="100"/>
+          </g>
+          <!-- Person leaning forward with hands touching truck back at x=86 -->
+          <line x1="50" y1="98" x2="36" y2="128" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <line x1="58" y1="98" x2="68" y2="128" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M50 98 L62 67 L78 72 L66 100 Z" fill="#ef4444"/>
+          <circle cx="71" cy="54" r="12.5" fill="#fdba74" stroke="#92400e" stroke-width="1.5"/>
+          <path d="M59 50 Q71 36 83 50 Z" fill="#1e293b"/>
+          <circle cx="77" cy="53" r="1.8" fill="#1e293b"/>
+          <!-- Both arms straight forward, palms flush on back wall of truck (x=86)! -->
+          <line x1="70" y1="74" x2="86" y2="76" stroke="#fdba74" stroke-width="5.5" stroke-linecap="round"/>
+          <line x1="68" y1="82" x2="86" y2="86" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
+          <rect x="83" y="72" width="5" height="18" rx="2" fill="#fdba74"/>
+          <!-- Heavy Cargo Truck starting at x=87 (touching person's palms!) -->
+          <rect x="87" y="48" width="122" height="62" rx="6" fill="#0284c7" stroke="#0c4a6e" stroke-width="2.5"/>
+          <rect x="97" y="59" width="102" height="40" rx="4" fill="#38bdf8" opacity="0.45"/>
+          <text x="148" y="84" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#fff">HEAVY TRUCK</text>
+          <!-- Truck Cab -->
+          <path d="M209 64 L244 64 Q256 64 260 78 L266 94 L266 110 L209 110 Z" fill="#f59e0b" stroke="#92400e" stroke-width="2.5"/>
+          <path d="M217 71 L240 71 Q247 71 250 82 L252 88 L217 88 Z" fill="#bae6fd" stroke="#0369a1" stroke-width="1.5"/>
+          <!-- Rear Bumper touching right next to feet -->
+          <rect x="84" y="106" width="184" height="6" rx="2" fill="#334155"/>
+          <!-- Wheels -->
+          <g id="wBack" transform="translate(128, 114)">
+            <circle cx="0" cy="0" r="14" fill="#1e293b"/><circle cx="0" cy="0" r="6" fill="#cbd5e1"/>
+            <line x1="-6" y1="0" x2="6" y2="0" stroke="#475569" stroke-width="2"/>
+          </g>
+          <g id="wFront" transform="translate(234, 114)">
+            <circle cx="0" cy="0" r="14" fill="#1e293b"/><circle cx="0" cy="0" r="6" fill="#cbd5e1"/>
+            <line x1="-6" y1="0" x2="6" y2="0" stroke="#475569" stroke-width="2"/>
+          </g>
+        </g>
+      </svg>`;
+    document.getElementById('muscularCap').innerHTML = 'Person stands <strong>right behind the truck</strong> with hands touching it — tap <strong>Apply Muscular Force!</strong>';
   } else {
-    sc.innerHTML = `<div class="anim-label">Pulling Weight UP Using a Pulley!</div>
-      <div class="anim-actor" style="left:50%; top:14px; transform:translateX(-50%); font-size:32px;">⭕</div>
-      <div class="anim-actor" id="mPerson" style="left:28%; bottom:24px;">🧍</div>
-      <div class="anim-actor" id="mObj" style="left:58%; bottom:24px;">🪣</div>
-      <div class="anim-actor" style="left:41%; top:40px; font-size:20px;">┃ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ┃</div>`;
-    document.getElementById('muscularCap').innerHTML = 'Pulling the rope <strong>DOWN</strong> lifts the heavy water bucket <strong>UP</strong> using a pulley!';
+    sc.innerHTML = `<div class="anim-label">Pulling Water Bucket UP With a Pulley!</div>
+      <svg viewBox="0 0 640 165" class="scene-svg" aria-label="Person pulling water bucket over pulley wheel with rope">
+        <rect x="0" y="128" width="640" height="37" fill="#bbf7d0"/>
+        <line x1="0" y1="128" x2="640" y2="128" stroke="#22c55e" stroke-width="3"/>
+        <!-- Overhead wooden frame & beam -->
+        <rect x="313" y="20" width="14" height="26" fill="#78350f"/>
+        <rect x="230" y="12" width="180" height="12" rx="4" fill="#92400e"/>
+        <!-- Rope over top of wheel + left line down to hand + right line down to bucket handle -->
+        <path d="M298 48 A22 22 0 0 1 342 48" fill="none" stroke="#b45309" stroke-width="4.5"/>
+        <line id="pulRopeL" x1="298" y1="48" x2="298" y2="70" stroke="#b45309" stroke-width="4.5"/>
+        <line id="pulRopeR" x1="342" y1="48" x2="342" y2="100" stroke="#b45309" stroke-width="4.5"/>
+        <!-- Grooved Pulley Wheel -->
+        <g id="pulWheel" transform="translate(320, 48)">
+          <circle cx="0" cy="0" r="21" fill="#64748b" stroke="#334155" stroke-width="3"/>
+          <circle cx="0" cy="0" r="14" fill="#cbd5e1"/>
+          <line x1="-13" y1="0" x2="13" y2="0" stroke="#475569" stroke-width="2.5"/>
+          <line x1="0" y1="-13" x2="0" y2="13" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="0" cy="0" r="5" fill="#1e293b"/>
+        </g>
+        <!-- Water Bucket / Basket tied directly to right rope! -->
+        <g id="pulBucket" transform="translate(342, 100)">
+          <!-- Handle bail meeting rope at (0,0) -->
+          <path d="M-16 14 Q0 -14 16 14" fill="none" stroke="#475569" stroke-width="3"/>
+          <circle cx="0" cy="0" r="3.5" fill="#78350f"/>
+          <!-- Bucket body -->
+          <polygon points="-18,14 18,14 14,42 -14,42" fill="#0ea5e9" stroke="#0369a1" stroke-width="2.5"/>
+          <ellipse cx="0" cy="14" rx="18" ry="4" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+          <ellipse cx="0" cy="16" rx="14" ry="2.5" fill="#bae6fd"/>
+        </g>
+        <!-- Person standing on left pulling the rope downward -->
+        <g id="pulPerson">
+          <line x1="252" y1="100" x2="242" y2="128" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <line x1="258" y1="100" x2="270" y2="128" stroke="#1e293b" stroke-width="6.5" stroke-linecap="round"/>
+          <rect x="244" y="68" width="22" height="34" rx="8" fill="#10b981"/>
+          <circle cx="255" cy="53" r="12.5" fill="#fdba74" stroke="#92400e" stroke-width="1.5"/>
+          <path d="M243 49 Q255 35 267 49 Z" fill="#1e293b"/>
+          <circle cx="261" cy="52" r="1.8" fill="#1e293b"/>
+          <!-- Pulling arm connected straight to left rope hand position -->
+          <line id="pulArm" x1="262" y1="74" x2="298" y2="70" stroke="#fdba74" stroke-width="5.5" stroke-linecap="round"/>
+          <circle id="pulHand" cx="298" cy="70" r="4.5" fill="#fdba74" stroke="#92400e" stroke-width="1.2"/>
+        </g>
+      </svg>`;
+    document.getElementById('muscularCap').innerHTML = 'Continuous rope goes from hand → over the pulley wheel → tied to the bucket! Tap <strong>Apply Muscular Force!</strong>';
   }
 }
 
 function triggerMuscularAction() {
-  const p = document.getElementById('mPerson');
-  const o = document.getElementById('mObj');
-  if (!o) return;
+  if (muscAnimFrame) { cancelAnimationFrame(muscAnimFrame); muscAnimFrame = null; }
   playTone('ok');
+  const start = performance.now();
+  const dur = 950;
+  const easeOut = t => 1 - Math.pow(1 - t, 3);
+
   if (curMuscMode === 'pull') {
-    o.style.left = '34%';
-    document.getElementById('muscularCap').innerHTML = '✅ <strong>PULLED!</strong> Weight moved closer toward the person using Muscular Force!';
+    const crate = document.getElementById('pullCrate');
+    const rope = document.getElementById('pullRope');
+    const ropeHi = document.getElementById('pullRopeHi');
+    const dust = document.getElementById('pullDust');
+    if (!crate || !rope) return;
+    const fromX = 430, toX = 215;
+    document.getElementById('muscularCap').innerHTML = '💪 Pulling the rope… sliding the heavy <strong>50 kg weight</strong> closer!';
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const x = fromX + (toX - fromX) * easeOut(p);
+      crate.setAttribute('transform', `translate(${x.toFixed(1)}, 68)`);
+      rope.setAttribute('x2', x.toFixed(1));
+      ropeHi.setAttribute('x2', x.toFixed(1));
+      dust.setAttribute('opacity', p < 0.9 ? '0.85' : '0');
+      if (p < 1) muscAnimFrame = requestAnimationFrame(step);
+      else document.getElementById('muscularCap').innerHTML = '✅ <strong>PULLED!</strong> Pulling the tied rope slid the 50 kg weight toward the person!';
+    };
+    muscAnimFrame = requestAnimationFrame(step);
   } else if (curMuscMode === 'push') {
-    p.style.left = '46%';
-    o.style.left = '59%';
-    document.getElementById('muscularCap').innerHTML = '✅ <strong>PUSHED!</strong> The truck moved forward thanks to Muscular Force!';
+    const unit = document.getElementById('pushUnit');
+    const wB = document.getElementById('wBack');
+    const wF = document.getElementById('wFront');
+    const lines = document.getElementById('pushLines');
+    if (!unit) return;
+    const fromX = 80, toX = 285;
+    document.getElementById('muscularCap').innerHTML = '💪 Pushing right behind the truck — both move forward together!';
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const x = fromX + (toX - fromX) * easeOut(p);
+      const deg = p * 540;
+      unit.setAttribute('transform', `translate(${x.toFixed(1)}, 0)`);
+      wB.setAttribute('transform', `translate(128, 114) rotate(${deg.toFixed(1)})`);
+      wF.setAttribute('transform', `translate(234, 114) rotate(${deg.toFixed(1)})`);
+      lines.setAttribute('opacity', p < 0.95 ? '1' : '0');
+      if (p < 1) muscAnimFrame = requestAnimationFrame(step);
+      else document.getElementById('muscularCap').innerHTML = '✅ <strong>PUSHED!</strong> Applying Muscular Force right behind the truck rolled it forward!';
+    };
+    muscAnimFrame = requestAnimationFrame(step);
   } else {
-    p.style.bottom = '14px';
-    o.style.bottom = '86px';
-    document.getElementById('muscularCap').innerHTML = '✅ <strong>LIFTED!</strong> Pulling down lifted the bucket UP over the pulley wheel!';
+    const ropeL = document.getElementById('pulRopeL');
+    const ropeR = document.getElementById('pulRopeR');
+    const bucket = document.getElementById('pulBucket');
+    const wheel = document.getElementById('pulWheel');
+    const arm = document.getElementById('pulArm');
+    const hand = document.getElementById('pulHand');
+    if (!ropeL || !bucket) return;
+    document.getElementById('muscularCap').innerHTML = '💪 Pulling the rope <strong>DOWN</strong> lifts the bucket <strong>UP</strong>!';
+    const step = (now) => {
+      const p = Math.min(1, (now - start) / dur);
+      const e = easeOut(p);
+      const handY = 70 + e * 44;   // hand pulls down from 70 -> 114
+      const buckY = 100 - e * 32;  // bucket lifts cleanly up below pulley wheel!
+      ropeL.setAttribute('y2', handY.toFixed(1));
+      ropeR.setAttribute('y2', buckY.toFixed(1));
+      bucket.setAttribute('transform', `translate(342, ${buckY.toFixed(1)})`);
+      wheel.setAttribute('transform', `translate(320, 48) rotate(${(-e * 180).toFixed(1)})`);
+      arm.setAttribute('y2', handY.toFixed(1));
+      hand.setAttribute('cy', handY.toFixed(1));
+      if (p < 1) muscAnimFrame = requestAnimationFrame(step);
+      else document.getElementById('muscularCap').innerHTML = '✅ <strong>LIFTED!</strong> Pulling the rope DOWN smoothly lifted the water bucket UP over the pulley!';
+    };
+    muscAnimFrame = requestAnimationFrame(step);
   }
 }
 
@@ -630,45 +798,105 @@ function pedalCycle() {
   playTone(lvl <= 2 ? 'ok' : 'no');
 }
 
-// ── 5. ELASTIC FORCE: BOW & ARROW + FUNNY BALLOON SNAP ──
+// ── 5. ELASTIC FORCE: BOW & ARROW (REAL SVG ARROW!) + FUNNY BALLOON SNAP ──
+let bowAnimFrame = null;
+
 function setElasticMode(mode) {
+  if (bowAnimFrame) { cancelAnimationFrame(bowAnimFrame); bowAnimFrame = null; }
   document.querySelectorAll('[data-elas]').forEach(b => b.classList.toggle('active', b.dataset.elas === mode));
   document.getElementById('elasticBowWrap').classList.toggle('hidden', mode !== 'bow');
   document.getElementById('elasticBalloonWrap').classList.toggle('hidden', mode !== 'balloon');
+  if (mode === 'bow') updateBowPreview();
+}
+
+function updateBowPreview() {
+  if (bowAnimFrame) { cancelAnimationFrame(bowAnimFrame); bowAnimFrame = null; }
+  const slider = document.getElementById('bowForceSlider');
+  if (!slider) return;
+  const f = Number(slider.value);
+  document.getElementById('bowForceLabel').textContent = f;
+  // Pull back string proportionally (1 -> x=92, 10 -> x=62)
+  const stringX = 95 - f * 3.1;
+  const str = document.getElementById('bowString');
+  const arm = document.getElementById('archerPullArm');
+  const arr = document.getElementById('realArrow');
+  if (str) str.setAttribute('points', `98,38 ${stringX.toFixed(1)},78 98,118`);
+  if (arm) arm.setAttribute('x2', stringX.toFixed(1));
+  if (arr) arr.setAttribute('transform', `translate(${stringX.toFixed(1)}, 78) rotate(0)`);
 }
 
 function shootArrow() {
+  if (bowAnimFrame) { cancelAnimationFrame(bowAnimFrame); bowAnimFrame = null; }
   const f = Number(document.getElementById('bowForceSlider').value);
-  const arr = document.getElementById('flyingArrow');
+  const str = document.getElementById('bowString');
+  const arm = document.getElementById('archerPullArm');
+  const arr = document.getElementById('realArrow');
   const cap = document.getElementById('bowCap');
-  arr.style.transition = 'none';
-  arr.style.opacity = '1';
-  arr.style.left = '82px';
-  arr.style.bottom = '54px';
-  arr.style.transform = 'rotate(0deg)';
-  void arr.offsetWidth;
-  arr.style.transition = 'left 0.8s ease-out, bottom 0.8s cubic-bezier(0.25,0.8,0.4,1), transform 0.8s ease';
+  if (!arr || !str) return;
 
+  // Release bowstring forward!
+  const startX = 95 - f * 3.1;
+  str.setAttribute('points', '98,38 98,78 98,118');
+  if (arm) arm.setAttribute('x2', '92');
+
+  // Parabolic trajectory parameters depending on pull-back force (1–10)
+  let targetX, targetY, arcHeight, dur, endAngle;
   if (f <= 4) {
-    arr.style.left = '46%';
-    arr.style.bottom = '16px';
-    arr.style.transform = 'rotate(38deg)';
-    cap.innerHTML = '😮 <strong>Too Weak!</strong> Less elastic pull — the arrow fell BEFORE the target board! Try 5–7!';
-    playFunnySound('thud');
+    // Falls short BEFORE the target board and sticks in the grass!
+    targetX = 240 + f * 34;  // 274..376 (target is at x=540)
+    targetY = 122;
+    arcHeight = 20 + f * 8;
+    dur = 780;
+    endAngle = 36;
   } else if (f <= 7) {
-    arr.style.left = 'calc(100% - 134px)';
-    arr.style.bottom = '50px';
-    arr.style.transform = 'rotate(0deg)';
-    cap.innerHTML = '🎯 <strong>BULLSEYE!! PERFECT ELASTIC FORCE!</strong> Right on the target board! 🎉';
-    playTone('fanfare');
-    launchConfetti(45);
+    // Hits RIGHT ON the bullseye target board (arrowhead tip at x=540, y=80!)
+    targetX = 482; // arrow tip is at +58 -> 482 + 58 = 540 (bullseye center!)
+    targetY = 78 + (f - 6) * 4;
+    arcHeight = 32;
+    dur = 660;
+    endAngle = 0;
   } else {
-    arr.style.left = '95%';
-    arr.style.bottom = '126px';
-    arr.style.transform = 'rotate(-24deg)';
-    cap.innerHTML = '💨 <strong>Too Strong!</strong> Extra elastic force sent the arrow FLYING OVER the target! Try 5–7!';
-    playFunnySound('whoosh');
+    // Flies high & fast visibly OVER the top of the target board (top y=44)!
+    targetX = 648;
+    targetY = 26 - (f - 8) * 3;
+    arcHeight = 32;
+    dur = 640;
+    endAngle = -8;
   }
+
+  const startY = 78;
+  const startT = performance.now();
+  playFunnySound('whoosh');
+
+  const step = (now) => {
+    const t = Math.min(1, (now - startT) / dur);
+    const x = startX + (targetX - startX) * t;
+    // Smooth parabolic arc: linear blend minus hump
+    const y = startY + (targetY - startY) * t - 4 * arcHeight * t * (1 - t);
+    // Compute tangent angle from small derivative
+    const dx = targetX - startX;
+    const dy = (targetY - startY) - 4 * arcHeight * (1 - 2 * t);
+    const angle = (t < 1) ? (Math.atan2(dy, dx) * 180 / Math.PI) : endAngle;
+
+    arr.setAttribute('transform', `translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`);
+
+    if (t < 1) {
+      bowAnimFrame = requestAnimationFrame(step);
+    } else {
+      bowAnimFrame = null;
+      if (f <= 4) {
+        cap.innerHTML = '😮 <strong>Too Weak!</strong> Less elastic pull — the arrow fell BEFORE the target board! Try 5–7!';
+        playFunnySound('thud');
+      } else if (f <= 7) {
+        cap.innerHTML = '🎯 <strong>BULLSEYE!! PERFECT ELASTIC FORCE!</strong> The arrow stuck right on the target board! 🎉';
+        playTone('fanfare');
+        launchConfetti(45);
+      } else {
+        cap.innerHTML = '💨 <strong>Too Strong!</strong> Extra elastic force sent the arrow FLYING OVER the target! Try 5–7!';
+      }
+    }
+  };
+  bowAnimFrame = requestAnimationFrame(step);
 }
 
 let balStretch = 0;

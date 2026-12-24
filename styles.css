@@ -280,12 +280,14 @@ h1, h2, h3, h4, .brand-title, .btn, .nav-tab, .lab-tab { font-family: 'Fredoka',
 
 /* Contextual Force Playgrounds */
 .scene-box {
-  position: relative; height: 156px; border-radius: 16px; overflow: hidden;
+  position: relative; height: 165px; border-radius: 16px; overflow: hidden;
   background: linear-gradient(180deg, #e0f2fe 0 70%, #bbf7d0 70% 100%);
   border: 2.5px solid #7dd3fc; display: flex; align-items: center; justify-content: center;
 }
+.svg-scene { padding: 0; background: #e0f2fe; }
+.scene-svg { width: 100%; height: 100%; display: block; }
 .anim-actor { position: absolute; transition: all 0.85s cubic-bezier(0.22, 1, 0.36, 1); font-size: 46px; }
-.anim-label { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.9); color: var(--navy); padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; }
+.anim-label { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.9); color: var(--navy); padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; z-index: 2; white-space: nowrap; }
 
 /* Cycle in Sand */
 .cycle-scene { background: linear-gradient(180deg, #dbeafe 0 66%, #e2e8f0 66% 100%); }
@@ -296,14 +298,7 @@ h1, h2, h3, h4, .brand-title, .btn, .nav-tab, .lab-tab { font-family: 'Fredoka',
 .sweat-drops { font-size: 18px; min-height: 22px; letter-spacing: 2px; animation: bob 0.6s ease-in-out infinite; }
 
 /* Bow & Arrow */
-.bow-scene { background: linear-gradient(180deg, #f0f9ff 0 72%, #86efac 72% 100%); }
-.archer-guy { position: absolute; left: 18px; bottom: 28px; font-size: 44px; }
-.target-board { position: absolute; right: 86px; bottom: 32px; font-size: 52px; }
-.flying-arrow {
-  position: absolute; left: 82px; bottom: 54px; font-size: 28px;
-  opacity: 0; pointer-events: none;
-  transition: left 0.85s ease-out, bottom 0.85s cubic-bezier(0.25, 0.8, 0.4, 1), transform 0.85s ease;
-}
+.bow-scene { background: linear-gradient(180deg, #e0f2fe 0 77%, #86efac 77% 100%); }
 
 /* Funny Balloon Snap */
 .balloon-scene { background: linear-gradient(180deg, #fffbeb 0 75%, #fde68a 75% 100%); }

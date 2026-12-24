@@ -202,11 +202,11 @@
           <div id="fp-muscular" class="force-play mini-panel">
             <h4>💪 Try Muscular Force: Pull, Push &amp; Pulley!</h4>
             <div class="chip-row" style="margin-bottom:10px;">
-              <button type="button" class="chip active" data-musc="pull" onclick="setMuscularMode('pull')">🏋️ Pull Weight Toward You</button>
+              <button type="button" class="chip active" data-musc="pull" onclick="setMuscularMode('pull')">🪢 Pull Weight Toward You</button>
               <button type="button" class="chip" data-musc="push" onclick="setMuscularMode('push')">🚚 Push Heavy Truck</button>
-              <button type="button" class="chip" data-musc="pulley" onclick="setMuscularMode('pulley')">🪣 Pull Weight with Pulley</button>
+              <button type="button" class="chip" data-musc="pulley" onclick="setMuscularMode('pulley')">🪣 Pull Bucket with Pulley</button>
             </div>
-            <div class="scene-box" id="muscularScene"></div>
+            <div class="scene-box svg-scene" id="muscularScene"></div>
             <div class="row-center" style="margin-top:10px;">
               <button type="button" class="btn btn-force btn-sm" onclick="triggerMuscularAction()">💪 Apply Muscular Force!</button>
             </div>
@@ -277,18 +277,73 @@
               <div class="lab-controls-grid" style="margin:8px 0;">
                 <div>
                   <span class="setup-label">Pull-Back Force: <strong id="bowForceLabel">6</strong> / 10</span>
-                  <input type="range" id="bowForceSlider" min="1" max="10" value="6" class="big-slider" oninput="document.getElementById('bowForceLabel').textContent=this.value" />
+                  <input type="range" id="bowForceSlider" min="1" max="10" value="6" class="big-slider" oninput="updateBowPreview()" />
                 </div>
                 <div style="text-align:center;">
                   <button type="button" class="btn btn-force btn-sm" onclick="shootArrow()">🏹 Pull &amp; Release Arrow!</button>
                 </div>
               </div>
-              <div class="scene-box bow-scene">
-                <div class="archer-guy">🧍🏹</div>
-                <div class="flying-arrow" id="flyingArrow">➡️</div>
-                <div class="target-board">🎯</div>
+              <div class="scene-box svg-scene bow-scene">
+                <svg id="bowSvg" viewBox="0 0 640 165" class="scene-svg" aria-label="Bow and arrow target game">
+                  <!-- Sky clouds -->
+                  <g fill="rgba(255,255,255,0.8)">
+                    <ellipse cx="180" cy="30" rx="26" ry="10"/><ellipse cx="198" cy="26" rx="18" ry="10"/>
+                    <ellipse cx="430" cy="28" rx="28" ry="9"/><ellipse cx="448" cy="24" rx="16" ry="9"/>
+                  </g>
+                  <!-- Grass ground -->
+                  <rect x="0" y="128" width="640" height="37" fill="#86efac"/>
+                  <line x1="0" y1="128" x2="640" y2="128" stroke="#22c55e" stroke-width="3"/>
+
+                  <!-- Archer (standing left) -->
+                  <g id="archer">
+                    <!-- Legs -->
+                    <line x1="62" y1="100" x2="54" y2="128" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+                    <line x1="68" y1="100" x2="77" y2="128" stroke="#1e293b" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Torso -->
+                    <rect x="54" y="69" width="22" height="34" rx="8" fill="#0284c7"/>
+                    <!-- Head -->
+                    <circle cx="65" cy="54" r="13" fill="#fdba74" stroke="#92400e" stroke-width="1.5"/>
+                    <path d="M52 50 Q65 36 78 50 Q74 44 65 44 Q56 44 52 50 Z" fill="#1e293b"/>
+                    <circle cx="71" cy="53" r="1.8" fill="#1e293b"/>
+                    <!-- Front arm holding bow -->
+                    <line x1="74" y1="77" x2="104" y2="78" stroke="#fdba74" stroke-width="5.5" stroke-linecap="round"/>
+                    <!-- Pull arm (moves back with slider!) -->
+                    <line id="archerPullArm" x1="59" y1="78" x2="78" y2="78" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
+                    <!-- Wooden Curved Bow -->
+                    <path d="M98 38 Q126 78 98 118" fill="none" stroke="#92400e" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M98 38 Q123 78 98 118" fill="none" stroke="#d97706" stroke-width="2" stroke-linecap="round"/>
+                    <!-- Bowstring (dynamic bend!) -->
+                    <polyline id="bowString" points="98,38 78,78 98,118" fill="none" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>
+                  </g>
+
+                  <!-- Wooden Target Stand & Board (right) -->
+                  <g id="targetGroup">
+                    <!-- Easel legs -->
+                    <line x1="538" y1="100" x2="522" y2="132" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="550" y1="100" x2="564" y2="132" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+                    <line x1="544" y1="102" x2="544" y2="130" stroke="#92400e" stroke-width="4"/>
+                    <!-- Side-angled oval target face -->
+                    <ellipse cx="540" cy="80" rx="18" ry="36" fill="#fff" stroke="#1e293b" stroke-width="2.5"/>
+                    <ellipse cx="540" cy="80" rx="13.5" ry="27" fill="#0ea5e9"/>
+                    <ellipse cx="540" cy="80" rx="9" ry="18" fill="#ef4444"/>
+                    <ellipse cx="540" cy="80" rx="4.5" ry="9" fill="#facc15"/>
+                    <!-- Subtle ground shadow -->
+                    <ellipse cx="542" cy="133" rx="28" ry="4" fill="rgba(0,0,0,0.12)"/>
+                  </g>
+
+                  <!-- Real Drawn Arrow (shared style for nocked & flying!) -->
+                  <g id="realArrow" transform="translate(78, 78) rotate(0)">
+                    <!-- Wooden shaft -->
+                    <line x1="0" y1="0" x2="46" y2="0" stroke="#78350f" stroke-width="3.2" stroke-linecap="round"/>
+                    <!-- Tail feathers (fletching) -->
+                    <polygon points="0,0 -7,-6 6,-5 10,0" fill="#ef4444"/>
+                    <polygon points="0,0 -7,6 6,5 10,0" fill="#facc15"/>
+                    <!-- Steel arrowhead tip -->
+                    <polygon points="44,-5.5 58,0 44,5.5 47,0" fill="#334155" stroke="#0f172a" stroke-width="0.8"/>
+                  </g>
+                </svg>
               </div>
-              <div id="bowCap" class="mini-cap">Too weak (1–4) = falls short! Just right (5–7) = <strong>BULLSEYE!</strong> Too strong (8–10) = flies over!</div>
+              <div id="bowCap" class="mini-cap">Drag the slider to bend the bowstring! 1–4 = falls short, 5–7 = <strong>BULLSEYE!</strong>, 8–10 = flies over!</div>
             </div>
 
             <!-- Funny Balloon Snap -->
